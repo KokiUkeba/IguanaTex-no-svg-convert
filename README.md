@@ -3,7 +3,8 @@
 > **Note: This is a modified fork of IguanaTex v1.62.1 ("no SVG convert").**
 > SVG output is inserted as an SVG picture and is **not** converted to a Shape (PowerPoint's "Convert to Shape" / `SVGEdit` is not called).
 > This avoids the "SVG conversion to Shape was unsuccessful" error on PowerPoint versions where the conversion fails.
-> The only code change is in the `convertSVG` function of `Utils.bas`. The ready-to-use add-in is available in this fork's Releases.
+> Code changes: the `convertSVG` function in `Utils.bas`, and dvisvgm is called with `--pdf --no-fonts=1` for PDF output (`LatexForm.frm`).
+> The ready-to-use add-in is available in this fork's Releases.
 > Original project: https://github.com/Jonathan-LeRoux/IguanaTex (licensed under CC BY 3.0, see `LICENSE.txt`).
 
 (C) [Jonathan Le Roux](https://www.jonathanleroux.org/) and Zvika Ben-Haim (Windows), [Tsung-Ju Chiang](https://github.com/tsung-ju) and Jonathan Le Roux (Mac)

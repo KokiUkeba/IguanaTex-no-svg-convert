@@ -399,7 +399,7 @@ Sub ButtonRun_Click()
                 FrameProcess.Repaint
                 Dim dvisvgm_options As String
                 If OutputType = "PDF" Then
-                    dvisvgm_options = " --pdf"
+                    dvisvgm_options = " --pdf --no-fonts=1"
                 Else
                     dvisvgm_options = " --no-fonts"
                 End If
