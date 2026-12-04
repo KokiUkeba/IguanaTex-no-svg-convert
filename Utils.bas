@@ -727,54 +727,13 @@ Public Function convertSVG(inSh As Shape, ByVal ScalingX As Single, ByVal Scalin
         .ScaleWidth ScalingX, msoTrue
         .LockAspectRatio = msoTrue
     End With
-    ' Because we're applying a ribbon function, we need to use selection to keep track of the shape
-    Dim Sel As Selection
+
+    inSh.LockAspectRatio = msoTrue
+    If posX <> -1 Then inSh.Left = posX
+    If posY <> -1 Then inSh.Top = posY
+
     inSh.Select
-    Dim ConversionSuccessful As Boolean
-    ConversionSuccessful = ApplySVGEdit
-    If ConversionSuccessful = False Then
-        MsgBox "SVG conversion to Shape was unsuccessful. " & vbNewLine _
-             & "File will be inserted as is, " _
-             & "please make sure it displays correctly." & vbNewLine _
-             & "Your PowerPoint version may not support this feature."
-    End If
-    Set Sel = Application.ActiveWindow.Selection
-    Dim NewShape As Shape
-    
-    ' Get current slide, it will be used to group ranges
-    Dim sld As Slide
-    Dim SlideIndex As Long
-    SlideIndex = ActiveWindow.View.Slide.SlideIndex
-    Set sld = ActivePresentation.Slides(SlideIndex)
-    Set NewShape = Sel.ShapeRange(1)
-    
-    ' For SVG, it looks like there isn't really anything to clean up,
-    ' as the group structure is already flat and there are no visible Lines,
-    ' but it probably doesn't hurt to have this code either
-    If NewShape.Type = msoGroup Then
-        Dim arr_group() As Variant
-        arr_group = GetAllShapesInGroup(NewShape)
-        FullyUngroupShape NewShape
-        Set NewShape = sld.Shapes.Range(arr_group).Group
-        
-        Dim s As Shape
-        For Each s In NewShape.GroupItems
-            If s.Fill.Visible = msoTrue Then
-                 s.Line.Visible = msoFalse
-             Else
-                s.Line.Visible = msoTrue
-             End If
-        Next
-    Else
-        NewShape.Line.Visible = msoFalse
-    End If
-    NewShape.Select
-    
-    NewShape.LockAspectRatio = msoTrue
-    If posX <> -1 Then NewShape.Left = posX
-    If posY <> -1 Then NewShape.Top = posY
-    
-    Set convertSVG = NewShape
+    Set convertSVG = inSh
 End Function
 
 Private Function ApplySVGEdit() As Boolean
