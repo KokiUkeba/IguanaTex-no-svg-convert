@@ -1,3 +1,20 @@
+New in IguanaTex 1.63.0 LuaLaTeX edition (December 4, 2026) - fork of 1.62.1 (no-svg-convert)
+- LuaLaTeX only: removed the engine selector and all pdflatex/xelatex/platex/tex2img/latexmk/Tectonic code paths.
+- Shape output only: removed Picture (PNG/EMF) output, DPI, transparency, Convert to Shape/Picture and Insert vector graphics file.
+  Pipeline: lualatex (PDF) -> Ghostscript eps2write -dNoOutputFonts (EPS) -> dvisvgm --eps (SVG) -> inserted as SVG picture.
+  (dvisvgm --pdf produced empty SVGs for unicode-math CID fonts with mutool, and does not support Ghostscript >= 10.01.)
+- Command-line options are settings: lualatex options, Ghostscript command/options and dvisvgm options (Main Settings, registry, XML export/import).
+- Font management: Main / Japanese / Math fonts chosen in the ribbon are injected through fontspec, luatexja-fontspec and unicode-math
+  (via a wrapper file and the begindocument/before hook; the user's code is not modified). Fonts are stored in shape tags and kept on regeneration;
+  "Apply fonts to selection" regenerates the selected displays with the ribbon fonts.
+- Font boxes list the fonts installed on this PC (only those luaotfload can find; Japanese = OS/2 JIS code page,
+  Math = MATH table), followed by fonts bundled with TeX Live. The list is built with texlua (resources/fontlist.lua),
+  cached in %APPDATA%\IguanaTex\fontlist.txt and rebuilt with "Refresh font list".
+- The ribbon Japanese font is loaded with Scale=1 (unless the value has its own Scale option), so that Japanese
+  text has the same size as in a PowerPoint text box (LuaTeX-ja scales it by 0.924715 in ltjsarticle, ~0.962 otherwise).
+- New ribbon tab "IguanaTeX" (customUI) with LaTeX / Fonts / Settings groups.
+- Fixed: XML import wrote settings to a wrong registry key.
+
 New in IguanaTex 1.62.1 (January 30, 2025)
 - (Win/Mac) Added checkbox to let user decide whether to specify the color of a Shape display or not. Specifying a color in IguanaTex can interfere with color commands in the LaTeX source, or corrupt some displays such as tikz diagrams (fixes https://github.com/Jonathan-LeRoux/IguanaTex/issues/80)
 - (Win/Mac) Fixed handling of VBA Shape Tags for different locales (fixes https://github.com/Jonathan-LeRoux/IguanaTex/pull/79)

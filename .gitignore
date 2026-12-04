@@ -1,2 +1,5 @@
 .build/
 .swiftpm/
+
+# Build output (builduild.ps1)
+dist/

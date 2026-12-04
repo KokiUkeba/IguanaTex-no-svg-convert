@@ -402,7 +402,7 @@ Private Function GetLatexTextFromLatexItShape(vSh As Shape) As String
     FilePrefix = DefaultFilePrefix
     Dim TimeOutTimeString As String
     Dim TimeOutTime As Long
-    TimeOutTimeString = GetITSetting("TimeOutTime", "20") ' Wait N seconds for the processes to complete
+    TimeOutTimeString = GetTimeOutSeconds() ' Wait N seconds for the processes to complete
     TimeOutTime = val(NormalizeDecimalNumber(TimeOutTimeString)) * 1000
     Dim debugMode As Boolean
     debugMode = False
@@ -556,17 +556,8 @@ Private Function GetLatexTextFromTexPointShape(vSh As Shape) As String
 End Function
 
 Private Sub Apply_BatchEditSettings()
-    If BatchEditForm.CheckBoxModifyEngine.value Then
-        LatexForm.ComboBoxLaTexEngine.ListIndex = BatchEditForm.ComboBoxLaTexEngine.ListIndex
-    End If
     If BatchEditForm.CheckBoxModifyTempFolder.value Then
         LatexForm.TextBoxTempFolder.Text = BatchEditForm.TextBoxTempFolder.Text
-    End If
-    If BatchEditForm.CheckBoxModifyBitmapVector.value Then
-        LatexForm.ComboBoxBitmapVector.ListIndex = BatchEditForm.ComboBoxBitmapVector.ListIndex
-    End If
-    If BatchEditForm.CheckBoxModifyLocalDPI.value Then
-        LatexForm.TextBoxLocalDPI.Text = BatchEditForm.TextBoxLocalDPI.Text
     End If
     If BatchEditForm.CheckBoxModifySize.value Then
         LatexForm.CheckBoxReset.value = True
@@ -575,9 +566,12 @@ Private Sub Apply_BatchEditSettings()
     If BatchEditForm.CheckBoxForcePreserveSize.value Then
         LatexForm.CheckBoxForcePreserveSize.value = True
     End If
-    If BatchEditForm.CheckBoxModifyTransparency.value Then
-        LatexForm.checkboxTransp.value = BatchEditForm.checkboxTransp.value
+    If BatchEditForm.CheckBoxModifyColor.value Then
+        LatexForm.CheckBoxChooseColor.value = BatchEditForm.CheckBoxChooseColor.value
         LatexForm.TextBoxChooseColor.Text = BatchEditForm.TextBoxChooseColor.Text
+    End If
+    If BatchEditForm.CheckBoxModifyFonts.value Then
+        LatexForm.CheckBoxRibbonFonts.value = True
     End If
     If BatchEditForm.CheckBoxModifyResetFormat.value Then
         LatexForm.CheckBoxResetFormat.value = BatchEditForm.CheckBoxResetFormat.value
@@ -670,37 +664,17 @@ Public Sub RegenerateSelection()
     BatchEditForm.Show
 End Sub
 
-Public Sub ConvertToVector()
+' Regenerate the selected displays (or all displays on the selected slides) with the fonts
+' currently chosen in the ribbon
+Public Sub ApplyRibbonFontsToSelection()
     Load BatchEditForm
-    BatchEditForm.CheckBoxModifyBitmapVector.value = True
-    BatchEditForm.ComboBoxBitmapVector.Enabled = True
-    BatchEditForm.ComboBoxBitmapVector.ListIndex = 1
-    BatchEditForm.CheckBoxModifyPreserveSize.value = True
-    BatchEditForm.CheckBoxForcePreserveSize.Enabled = True
-    BatchEditForm.CheckBoxForcePreserveSize.value = True
-    BatchEditForm.ButtonRun_Click
-End Sub
-
-Public Sub ConvertToBitmap()
-    Load BatchEditForm
-    BatchEditForm.CheckBoxModifyBitmapVector.value = True
-    BatchEditForm.ComboBoxBitmapVector.Enabled = True
-    BatchEditForm.ComboBoxBitmapVector.ListIndex = 0
-    BatchEditForm.CheckBoxModifyPreserveSize.value = True
-    BatchEditForm.CheckBoxForcePreserveSize.Enabled = True
-    BatchEditForm.CheckBoxForcePreserveSize.value = True
+    BatchEditForm.CheckBoxModifyFonts.value = True
     BatchEditForm.ButtonRun_Click
 End Sub
 
 Public Sub LoadSettingsForm()
     Load SetTempForm
     SetTempForm.Show
-End Sub
-
-Public Sub InsertVectorGraphicsFile()
-    Load LoadVectorGraphicsForm
-    LoadVectorGraphicsForm.ButtonPath_Click
-    LoadVectorGraphicsForm.Show
 End Sub
 
 Public Sub LoadDefaultFileAndGenerate()
@@ -726,4 +700,32 @@ Public Sub LoadDefaultFileAndGenerate()
                & "using ""Make Default"" in the IguanaTeX ""Read from file"" pane."
     End If
     Unload LatexForm
+End Sub
+
+
+' ---------------------------------------------------------------------------
+' Ribbon callbacks (customUI onAction)
+' ---------------------------------------------------------------------------
+Public Sub RibbonNewLatexEquation(control As IRibbonControl)
+    NewLatexEquation
+End Sub
+
+Public Sub RibbonEditLatexEquation(control As IRibbonControl)
+    EditLatexEquation
+End Sub
+
+Public Sub RibbonRegenerateSelection(control As IRibbonControl)
+    RegenerateSelection
+End Sub
+
+Public Sub RibbonLoadSettingsForm(control As IRibbonControl)
+    LoadSettingsForm
+End Sub
+
+Public Sub RibbonLoadDefaultFileAndGenerate(control As IRibbonControl)
+    LoadDefaultFileAndGenerate
+End Sub
+
+Public Sub RibbonAbout(control As IRibbonControl)
+    AboutBox.Show 1
 End Sub

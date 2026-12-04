@@ -34,6 +34,8 @@ Private Sub UserForm_Initialize()
     Me.Width = 448
     Me.LabelAuthors.Caption = "by Jonathan Le Roux and Zvika Ben-Haim" & NEWLINE & NEWLINE & _
                               "Mac version by Tsung-Ju Chiang and Jonathan Le Roux"
+    Me.Label1.Caption = "Version " & IGUANATEX_VERSION_STRING
+    Me.Label8.Caption = "LaTeX Plugin for PowerPoint (LuaLaTeX / Shape)"
     ShowAcceleratorTip Me.CloseAboutButton
     #If Mac Then
         ResizeUserForm Me

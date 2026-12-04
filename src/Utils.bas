@@ -367,9 +367,6 @@ End Function
 Public Sub WriteToFile(ByVal TempPath As String, ByVal FilePrefix As String, ByVal FileExtension As String, ByVal InputText As String)
     #If Mac Then
         Dim fs As New MacFileSystemObject
-        If fs.FileExists(TempPath & FilePrefix & ".png") And FileExtension <> ".xml" Then
-            fs.FindDelete TempPath, FilePrefix + "*.*" 'Make sure we don't keep old files
-        End If
     
         ' always use utf-8
     
@@ -392,9 +389,6 @@ Public Sub WriteToFile(ByVal TempPath As String, ByVal FilePrefix As String, ByV
         Set fs = Nothing
     #Else
         Dim fs As New FileSystemObject
-        If fs.FileExists(TempPath & FilePrefix & ".png") And FileExtension <> ".xml" Then
-            fs.DeleteFile TempPath + FilePrefix + "*.*" 'Make sure we don't keep old files
-        End If
         Dim BinaryStream As Object
         Set BinaryStream = CreateObject("ADODB.stream")
         BinaryStream.Type = 1
@@ -480,104 +474,52 @@ Public Sub SetITSetting(ByRef Valuename As String, Valuetype As Long, value As V
     SetRegistryValue HKEY_CURRENT_USER, RegPath, Valuename, Valuetype, value
 End Sub
 
-
-' Define constant arrays as functions
-Public Function GetLaTexEngineList() As Variant
-    GetLaTexEngineList = Array("pdflatex", "pdflatex", "xelatex", "lualatex", "platex", "tectonic")
+' Command line of one conversion step: "<prefix><exe>" <options>
+Public Function ConversionCommand(ByVal ExeName As String, ByVal Options As String) As String
+    Dim TeXExePath As String
+    TeXExePath = GetITSetting("TeXExePath", DEFAULT_TEX_EXE_PATH)
+    Options = Trim$(Options)
+    If Options <> vbNullString Then Options = " " & Options
+    ConversionCommand = ShellEscape(TeXExePath & ExeName) & Options
 End Function
 
-Public Function GetLaTexEngineDisplayList() As Variant
-    GetLaTexEngineDisplayList = Array("latex (DVI)", "pdflatex", "xelatex", "lualatex", "platex", "tectonic")
+Public Function GetLuaLaTeXOptions() As String
+    GetLuaLaTeXOptions = CStr(GetITSetting("LuaLaTeXOptions", DEFAULT_LUALATEX_OPTIONS))
 End Function
 
-Public Function GetLatexDVIOptionsList() As Variant
-    GetLatexDVIOptionsList = Array("-output-format dvi", "-output-format dvi", "-no-pdf", "-output-format dvi", vbNullString, "--outfmt xdv")
+Public Function GetGhostscriptCommand() As String
+    GetGhostscriptCommand = Trim$(RemoveQuotes(CStr(GetITSetting("GhostscriptCommand", DEFAULT_GS_COMMAND))))
+    If GetGhostscriptCommand = vbNullString Then GetGhostscriptCommand = DEFAULT_GS_COMMAND
 End Function
 
-Public Function GetLatexmkPDFOptionsList() As Variant
-    GetLatexmkPDFOptionsList = Array("-pdf", "-pdf", "-xelatex", _
-        "-lualatex", "-pdfdvi -latex=platex -e ""$dvipdf='dvipdfmx %O %S';$bibtex='pbibtex';""", vbNullString)
+Public Function GetGhostscriptOptions() As String
+    GetGhostscriptOptions = CStr(GetITSetting("GhostscriptOptions", DEFAULT_GS_OPTIONS))
 End Function
 
-Public Function GetLatexmkDVIOptionsList() As Variant
-    GetLatexmkDVIOptionsList = Array("-dvi", "-dvi", "-pdfxe -pdfxelatex=""xelatex --shell-escape %O %S""", _
-        "-dvi -pdf- -latex=""dvilualatex --shell-escape %O %S""", "-dvi -latex=platex -e ""$bibtex='pbibtex';""", vbNullString)
+Public Function GetDvisvgmOptions() As String
+    GetDvisvgmOptions = CStr(GetITSetting("DvisvgmOptions", DEFAULT_DVISVGM_OPTIONS))
 End Function
 
-Public Function ShellEscapeBatchmodeOptionsList() As Variant
-    Dim DefaultString As String
-    DefaultString = " -shell-escape -interaction=batchmode "
-    ShellEscapeBatchmodeOptionsList = Array(DefaultString, DefaultString, DefaultString, _
-        DefaultString, DefaultString, " -Z shell-escape ")
+' Ghostscript command line: a bare name (e.g. "rungs", "gs") gets the TeX prefix, a path is used as is
+Public Function GhostscriptCommandLine() As String
+    Dim gs As String
+    gs = GetGhostscriptCommand()
+    If InStr(gs, "\") > 0 Or InStr(gs, "/") > 0 Then
+        Dim Options As String
+        Options = Trim$(GetGhostscriptOptions())
+        If Options <> vbNullString Then Options = " " & Options
+        GhostscriptCommandLine = ShellEscape(gs) & Options
+    Else
+        GhostscriptCommandLine = ConversionCommand(gs, GetGhostscriptOptions())
+    End If
 End Function
 
-Public Function GetUseDVIList() As Variant
-    GetUseDVIList = Array(True, False, False, False, True, False)
-End Function
-
-Public Function GetUsePDFList() As Variant
-    GetUsePDFList = Array(False, True, True, True, True, True)
-End Function
-
-Public Function GetBitmapVectorList() As Variant
-    GetBitmapVectorList = Array("Picture", "Shape")
-End Function
-
-Public Function GetVectorOutputTypeDisplayList() As Variant
-    #If Mac Then
-        GetVectorOutputTypeDisplayList = Array("SVG via DVI w/ dvisvgm", "SVG via PDF w/ dvisvgm")
-    #Else
-        GetVectorOutputTypeDisplayList = Array("SVG via DVI w/ dvisvgm", "SVG via PDF w/ dvisvgm", "EMF w/ TeX2img", "EMF w/ pdfiumdraw")
-    #End If
-End Function
-
-Public Function GetVectorOutputTypeList() As Variant
-    #If Mac Then
-        GetVectorOutputTypeList = Array("dvisvgm", "dvisvgmpdf")
-    #Else
-        GetVectorOutputTypeList = Array("dvisvgm", "dvisvgmpdf", "tex2img", "pdfiumdraw")
-    #End If
-End Function
-
-Public Function GetPictureOutputTypeDisplayList() As Variant
-    #If Mac Then
-        GetPictureOutputTypeDisplayList = Array("PDF", "PNG")
-    #Else
-        GetPictureOutputTypeDisplayList = Array("PNG")
-    #End If
+Public Function GetTimeOutSeconds() As String
+    GetTimeOutSeconds = CStr(GetITSetting("TimeOutTime", DEFAULT_TIMEOUT))
 End Function
 
 
 ' Shape functions
-
-' Helper for full ungrouping of shapes (handles sub-groups)
-Public Sub FullyUngroupShape(NewShape As Shape)
-    Dim Shr As ShapeRange
-    Dim i As Long
-    Dim s As Shape
-    If NewShape.Type = msoGroup Then
-        Set Shr = NewShape.Ungroup
-        For i = 1 To Shr.count
-            Set s = Shr.item(i)
-            If s.Type = msoGroup Then
-                FullyUngroupShape s
-            End If
-        Next
-    End If
-End Sub
-
-' Get list of all shapes in a group so that we can re-group them later on
-Public Function GetAllShapesInGroup(NewShape As Shape) As Variant
-    Dim arr() As Variant
-    Dim j As Long
-    Dim s As Shape
-    For Each s In NewShape.GroupItems
-            j = j + 1
-            ReDim Preserve arr(1 To j)
-            arr(j) = s.Name
-    Next
-    GetAllShapesInGroup = arr
-End Function
 
 ' Add picture as shape taking care of not inserting it in empty placeholder
 Public Function AddDisplayShape(ByVal path As String, ByVal posX As Single, ByVal posY As Single) As Shape
@@ -610,115 +552,10 @@ Public Function AddDisplayShape(ByVal path As String, ByVal posX As Single, ByVa
     Next oshp
 End Function
 
-' Clean up Shape from EMF picture
-Public Function ConvertEMF(inSh As Shape, ByVal ScalingX As Single, ByVal ScalingY As Single, _
-                                           Optional ByVal posX As Long = -1, Optional ByVal posY As Long = -1, _
-                                           Optional ByVal FileType As String = "emf", _
-                                           Optional ByVal ConvertLines As Boolean = True, _
-                                           Optional ByVal CleanUp As Boolean = True) As Shape
-    With inSh
-        .ScaleHeight 1#, msoTrue
-        .ScaleWidth 1#, msoTrue
-        .LockAspectRatio = msoFalse
-        .ScaleHeight ScalingY, msoTrue
-        .ScaleWidth ScalingX, msoTrue
-        .LockAspectRatio = msoTrue
-    End With
-    
-    Dim NewShape As Shape
-    ' Get current slide, it will be used to group ranges
-    Dim sld As Slide
-    Dim SlideIndex As Long
-    SlideIndex = ActiveWindow.View.Slide.SlideIndex
-    Set sld = ActivePresentation.Slides(SlideIndex)
-
-    ' Convert EMF image to object
-    Dim Shr As ShapeRange
-    If CleanUp Then
-        Set Shr = inSh.Ungroup
-        If FileType = "emf" Then
-            Set Shr = Shr.Ungroup
-            ' Clean up
-            Shr.item(1).Delete
-            Shr.item(2).Delete
-            If Shr(3).GroupItems.count > 2 Then
-                Set NewShape = Shr(3)
-            Else ' only a single freeform, so not a group
-                Set NewShape = Shr(3).GroupItems(2)
-            End If
-            Shr(3).GroupItems(1).Delete
-        ElseIf FileType = "eps" Then
-            If CleanUp Then
-                Shr.GroupItems(1).Delete
-                Shr.GroupItems(1).Delete
-            End If
-            Set NewShape = Shr.Ungroup.Group
-        End If
-    Else
-        Set NewShape = inSh
-    End If
-    
-    If NewShape.Type = msoGroup Then
-    
-        Dim arr_group() As Variant
-        arr_group = GetAllShapesInGroup(NewShape)
-        FullyUngroupShape NewShape
-        Set NewShape = sld.Shapes.Range(arr_group).Group
-        
-        Dim emf_arr() As Variant ' gather all shapes to be regrouped later on
-        Dim delete_arr() As Variant ' gather all shapes to be deleted later on
-        Dim j_emf As Long, j_delete As Long
-        j_emf = 0
-        j_delete = 0
-        Dim s As Shape
-        For Each s In NewShape.GroupItems
-            j_emf = j_emf + 1
-            ReDim Preserve emf_arr(1 To j_emf)
-            If s.Type = msoLine Then
-                If ConvertLines And (s.Height > 0 Or s.Width > 0) Then
-                    emf_arr(j_emf) = LineToFreeform(s).Name
-                    j_delete = j_delete + 1
-                    ReDim Preserve delete_arr(1 To j_delete)
-                    delete_arr(j_delete) = s.Name
-                Else
-                    emf_arr(j_emf) = s.Name
-                End If
-            Else
-                emf_arr(j_emf) = s.Name
-                If s.Fill.Visible = msoTrue Then
-                    s.Line.Visible = msoFalse
-                Else
-                    s.Line.Visible = msoTrue
-                End If
-            End If
-        Next
-        NewShape.Ungroup
-        If j_delete > 0 Then
-            sld.Shapes.Range(delete_arr).Delete
-        End If
-        Set NewShape = sld.Shapes.Range(emf_arr).Group
-    
-    Else
-        If NewShape.Type = msoLine Then
-            Dim newShapeName As String
-            newShapeName = LineToFreeform(NewShape).Name
-            NewShape.Delete
-            Set NewShape = sld.Shapes(newShapeName)
-        Else
-            NewShape.Line.Visible = msoFalse
-        End If
-    End If
-    
-    NewShape.LockAspectRatio = msoTrue
-    If posX <> -1 Then NewShape.Left = posX
-    If posY <> -1 Then NewShape.Top = posY
-    
-    Set ConvertEMF = NewShape
-End Function
-
-
-Public Function convertSVG(inSh As Shape, ByVal ScalingX As Single, ByVal ScalingY As Single, _
-                           Optional ByVal posX As Long = -1, Optional ByVal posY As Long = -1) As Shape
+' Scale an inserted SVG picture and place it. The SVG is intentionally NOT converted to a native
+' PowerPoint shape ("Convert to Shape" / SVGEdit), which fails on several PowerPoint versions.
+Public Function ScaleSVGDisplay(inSh As Shape, ByVal ScalingX As Single, ByVal ScalingY As Single, _
+                           Optional ByVal posX As Single = -1, Optional ByVal posY As Single = -1) As Shape
     With inSh
         .ScaleHeight 1#, msoTrue
         .ScaleWidth 1#, msoTrue
@@ -733,107 +570,8 @@ Public Function convertSVG(inSh As Shape, ByVal ScalingX As Single, ByVal Scalin
     If posY <> -1 Then inSh.Top = posY
 
     inSh.Select
-    Set convertSVG = inSh
+    Set ScaleSVGDisplay = inSh
 End Function
-
-Private Function ApplySVGEdit() As Boolean
-    On Error GoTo handler
-    Call CommandBars.ExecuteMso("SVGEdit")
-    ApplySVGEdit = True
-Done:
-    Exit Function
-handler:
-    ApplySVGEdit = False
-End Function
-
-Private Function LineToFreeform(ByVal s As Shape) As Shape
-    Dim t As Double
-    t = s.Line.Weight
-    Dim ApplyTransform As Boolean
-    ApplyTransform = True
-    
-    Dim bHflip As Boolean
-    Dim bVflip As Boolean
-    Dim nBegin As Long
-    Dim nEnd As Long
-    Dim aC(1 To 4, 1 To 2) As Double
-    
-    With s
-        aC(1, 1) = .Left:           aC(1, 2) = .Top
-        aC(2, 1) = .Left + .Width:  aC(2, 2) = .Top
-        aC(3, 1) = .Left:           aC(3, 2) = .Top + .Height
-        aC(4, 1) = .Left + .Width:  aC(4, 2) = .Top + .Height
-    
-        bHflip = .HorizontalFlip
-        bVflip = .VerticalFlip
-    End With
-    
-    If bHflip = bVflip Then
-        If bVflip = False Then
-            ' down to right -- South-East
-            nBegin = 1: nEnd = 4
-        Else
-            ' up to left -- North-West
-            nBegin = 4: nEnd = 1
-        End If
-    ElseIf bHflip = False Then
-        ' up to right -- North-East
-        nBegin = 3: nEnd = 2
-    Else
-        ' down to left -- South-West
-        nBegin = 2: nEnd = 3
-    End If
-    Dim xs As Double: xs = aC(nBegin, 1)
-    Dim ys As Double: ys = aC(nBegin, 2)
-    Dim xe As Double: xe = aC(nEnd, 1)
-    Dim ye As Double: ye = aC(nEnd, 2)
-    
-    ' Get unit vector in orthogonal direction
-    Dim xd As Double: xd = xe - xs
-    Dim yd As Double: yd = ye - ys
-    
-    Dim s_length As Double: s_length = Sqr(xd * xd + yd * yd)
-    Dim n_x As Double
-    Dim n_y As Double
-    If s_length > 0 Then
-        n_x = -yd / s_length
-        n_y = xd / s_length
-    Else
-        n_x = 0
-        n_y = 0
-    End If
-    
-    Dim x1 As Double: x1 = xs + n_x * t / 2
-    Dim y1 As Double: y1 = ys + n_y * t / 2
-    Dim x2 As Double: x2 = xe + n_x * t / 2
-    Dim y2 As Double: y2 = ye + n_y * t / 2
-    Dim x3 As Double: x3 = xe - n_x * t / 2
-    Dim y3 As Double: y3 = ye - n_y * t / 2
-    Dim x4 As Double: x4 = xs - n_x * t / 2
-    Dim y4 As Double: y4 = ys - n_y * t / 2
-        
-    'End If
-    
-    
-    If ApplyTransform Then
-        Dim builder As FreeformBuilder
-        Set builder = ActiveWindow.Selection.SlideRange(1).Shapes.BuildFreeform(msoEditingCorner, x1, y1)
-        builder.AddNodes msoSegmentLine, msoEditingAuto, x2, y2
-        builder.AddNodes msoSegmentLine, msoEditingAuto, x3, y3
-        builder.AddNodes msoSegmentLine, msoEditingAuto, x4, y4
-        builder.AddNodes msoSegmentLine, msoEditingAuto, x1, y1
-        Dim oSh As Shape
-        Set oSh = builder.ConvertToShape
-        oSh.Fill.ForeColor = s.Line.ForeColor
-        oSh.Fill.Visible = msoTrue
-        oSh.Line.Visible = msoFalse
-        oSh.Rotation = s.Rotation
-        Set LineToFreeform = oSh
-    Else
-        Set LineToFreeform = s
-    End If
-End Function
-
 
 Public Function ArrayLength(arr As Variant) As Long
     On Error GoTo handler
@@ -841,15 +579,6 @@ Public Function ArrayLength(arr As Variant) As Long
     Exit Function
 handler:
     ArrayLength = 0
-End Function
-
-
-Function RoundUp(ByVal value As Double) As Variant
-    If Int(value) = value Then
-        RoundUp = value
-    Else
-        RoundUp = Int(value) + 1
-    End If
 End Function
 
 
@@ -880,34 +609,6 @@ Sub ShowError(ErrorMessage As String, LastCommand As String, _
     Unload myForm
     Set myForm = Nothing
 End Sub
-
-Public Function BGR2HEX(ByVal bgr As Long) As String
-    Dim ReversedHex As String
-    Dim nR As String, nG As String, nB As String
-    ReversedHex = hex(bgr)
-    While Len(ReversedHex) < 6 ' pad on left to 6 hex digits
-        ReversedHex = "0" & ReversedHex
-    Wend
-    
-    nB = Mid(ReversedHex, 1, 2)
-    nG = Mid(ReversedHex, 3, 2)
-    nR = Mid(ReversedHex, 5, 2)
-    
-    BGR2HEX = nR & nG & nB
-End Function
-
-Public Function ReverseHex(ByVal value As String) As String
-    Dim nR As String, nG As String, nB As String
-    While Len(value) < 6 ' pad on left to 6 hex digits
-        value = "0" & value
-    Wend
-    
-    nR = Mid(value, 1, 2)
-    nG = Mid(value, 3, 2)
-    nB = Mid(value, 5, 2)
-    
-    ReverseHex = nB & nG & nR
-End Function
 
 Public Sub ShowAcceleratorTip(ThisButton As Object)
     On Error Resume Next

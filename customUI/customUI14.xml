@@ -1,0 +1,40 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="RibbonOnLoad">
+	<ribbon startFromScratch="false">
+		<tabs>
+			<tab id="IguanaTexLuaTab" label="IguanaTeX">
+				<group id="IguanaTexLuaGroupLaTeX" label="LaTeX">
+					<button id="btnNewDisplay" label="New LaTeX display" imageMso="AutoSum" size="large" onAction="RibbonNewLatexEquation"
+						screentip="New LaTeX display" supertip="Compile LaTeX code with LuaLaTeX and insert it as an SVG shape." />
+					<button id="btnEditDisplay" label="Edit LaTeX display" imageMso="Refresh" size="large" onAction="RibbonEditLatexEquation"
+						screentip="Edit LaTeX display" supertip="Edit the selected IguanaTeX display." />
+					<button id="btnRegenerate" label="Regenerate selection" imageMso="FileStartWorkflow" size="large" onAction="RibbonRegenerateSelection"
+						screentip="Regenerate selection" supertip="Regenerate the selected displays, or all displays on the selected slides, optionally changing size, color or fonts." />
+				</group>
+				<group id="IguanaTexLuaGroupFonts" label="Fonts">
+					<comboBox id="cmbFontMain" tag="Main" label="Main" sizeString="WWWWWWWWWWWWWW" getText="RibbonFont_GetText" onChange="RibbonFont_OnChange" getItemCount="RibbonFont_GetItemCount" getItemLabel="RibbonFont_GetItemLabel" getItemID="RibbonFont_GetItemID"
+						screentip="Main (Latin) font" supertip="fontspec: \setmainfont{...}. Lists the fonts installed on this PC, then fonts bundled with TeX Live; any name can be typed. Leave empty to keep the document's font. Options may be prefixed, e.g. [Scale=0.95]TeX Gyre Termes.">
+					</comboBox>
+					<comboBox id="cmbFontJapanese" tag="Japanese" label="Japanese" sizeString="WWWWWWWWWWWWWW" getText="RibbonFont_GetText" onChange="RibbonFont_OnChange" getItemCount="RibbonFont_GetItemCount" getItemLabel="RibbonFont_GetItemLabel" getItemID="RibbonFont_GetItemID"
+						screentip="Japanese font" supertip="luatexja-fontspec: \setmainjfont{...}. Leave empty to not load luatexja-fontspec.">
+					</comboBox>
+					<comboBox id="cmbFontMath" tag="Math" label="Math" sizeString="WWWWWWWWWWWWWW" getText="RibbonFont_GetText" onChange="RibbonFont_OnChange" getItemCount="RibbonFont_GetItemCount" getItemLabel="RibbonFont_GetItemLabel" getItemID="RibbonFont_GetItemID"
+						screentip="Math font" supertip="unicode-math: \setmathfont{...}. Leave empty to not load unicode-math.">
+					</comboBox>
+					<separator id="sepFonts" />
+					<button id="btnApplyFonts" label="Apply fonts to selection" imageMso="FontDialog" size="large" onAction="RibbonApplyFontsToSelection"
+						screentip="Apply fonts to selection" supertip="Regenerate the selected displays (or all displays on the selected slides) with the fonts above." />
+					<button id="btnClearFonts" label="Clear fonts" imageMso="ClearFormatting" size="normal" onAction="RibbonClearFonts"
+						screentip="Clear fonts" supertip="Empty the three font boxes: new displays use the fonts of the LaTeX document." />
+					<button id="btnRefreshFonts" label="Refresh font list" imageMso="Refresh" size="normal" onAction="RibbonRefreshFontList"
+						screentip="Refresh font list" supertip="Re-read the fonts installed on this PC (only fonts that LuaLaTeX can find are listed). Use it after installing new fonts." />
+				</group>
+				<group id="IguanaTexLuaGroupSettings" label="Settings">
+					<button id="btnSettings" label="Main Settings" imageMso="ControlToolboxOutlook" size="large" onAction="RibbonLoadSettingsForm"
+						screentip="Main Settings" supertip="Temporary folder, conversion command options (lualatex / Ghostscript / dvisvgm), external editor, ..." />
+					<button id="btnFromFile" label="Generate from default .tex file" imageMso="FileCheckOut" size="large" onAction="RibbonLoadDefaultFileAndGenerate" />
+					<button id="btnAbout" label="About" imageMso="Help" size="normal" onAction="RibbonAbout" />
+				</group>
+			</tab>
+		</tabs>
+	</ribbon>
+</customUI>
