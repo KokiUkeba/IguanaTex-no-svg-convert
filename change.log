@@ -1,3 +1,14 @@
+New in IguanaTex 1.63.2 LuaLaTeX edition (December 5, 2026)
+- Ribbon font lists look like the Office font list: the Main / Japanese / Math boxes are now galleries whose items show
+  each font name drawn in its own font. Fonts with a Japanese name are listed under it (MS Mincho -> ＭＳ 明朝, Yu Gothic ->
+  游ゴシック, ...); the name given to LuaLaTeX is unchanged and shown in the item tooltip. Symbol fonts and TeX Live text
+  fonts are drawn in the UI font. "Type a font name..." at the bottom of each list takes any name or [options]Name.
+- Math font list: each item also shows a formula sample in that font. The TeX Live math fonts (Latin Modern Math,
+  New Computer Modern Math, TeX Gyre Termes/Pagella Math, Libertinus Math, STIX Two Math, XITS Math, Fira Math) are
+  loaded privately (for PowerPoint only) from their TeX Live files to draw it.
+- The font list cache is now %APPDATA%\IguanaTex\fontlist3.txt (UTF-16, with display names, Windows face names and
+  TeX Live math font files); it is rebuilt automatically the first time a list is opened.
+
 New in IguanaTex 1.63.1 LuaLaTeX edition (December 5, 2026)
 - External editor (Windows): no more "Generate / Reload modified code" dialog. Each New/Edit LaTeX display opens its code
   in a new file (ext_IguanaTex_tmp_MMDD_hhmmss.tex, so a new editor tab) and returns at once, so the ribbon stays usable

@@ -1,4 +1,4 @@
-# IguanaTex LuaLaTeX edition (1.63.1)
+# IguanaTex LuaLaTeX edition (1.63.2)
 
 IguanaTex 1.62.1（no-svg-convert 版）を `iguanatex改善案.jpg` に沿って作り直した PowerPoint アドインです。
 
@@ -10,7 +10,7 @@ IguanaTex 1.62.1（no-svg-convert 版）を `iguanatex改善案.jpg` に沿っ�
 | 2. Shape 出力への一本化 | Picture（PNG/EMF）出力、DPI、透過、Convert to Shape/Picture、Insert vector graphics file を削除しました。出力は常に SVG 図形です。 |
 | 3. 変換オプションの外部設定化 | lualatex のオプション、Ghostscript のコマンドとオプション、dvisvgm のオプションを Main Settings から変更できます。値はレジストリに保存され、XML でエクスポート／インポートできます。 |
 | 4. フォント管理 | 欧文・和文・数式フォントを fontspec / luatexja-fontspec / unicode-math で設定します。ユーザーの TeX コードは書き換えません。 |
-| 5. リボン再設計 | 専用タブ「IguanaTeX」を追加しました。グループは LaTeX / Fonts / Settings の 3 つで、フォント入力欄が 3 つあります。 |
+| 5. リボン再設計 | 専用タブ「IguanaTeX」を追加しました。グループは LaTeX / Fonts / Settings の 3 つで、フォント選択の一覧が 3 つあります（各フォント名をそのフォントで表示）。 |
 
 ## 変換の流れ
 
@@ -35,7 +35,14 @@ lualatex（PDF） → Ghostscript eps2write -dNoOutputFonts（EPS、文字はア
 
 ## フォント設定
 
-リボンの Fonts グループで 3 種類のフォントを選ぶか、名前を直接入力します。空欄または `(default)` のときは、そのフォントを設定しません。
+リボンの Fonts グループで 3 種類のフォントを一覧から選びます。`(default)` のときは、そのフォントを設定しません。
+
+- 一覧は Office のフォント一覧と同じく、**各フォント名をそのフォント自体で表示** します。
+  - 日本語名を持つフォントは日本語名で並びます（例: MS Mincho → ＭＳ 明朝、Yu Gothic → 游ゴシック）。LuaLaTeX に渡す名前は英語名のままで、項目にマウスを乗せると表示されます。
+  - 記号フォント（Wingdings など）と TeX Live 同梱の欧文・和文フォントは、名前を普通の書体で表示します。
+- Math の一覧では、名前の右に **そのフォントで描いた数式の見本**（∫𝑓(𝑥)d𝑥 = 𝛼 + ∞）も表示します。TeX Live 同梱の数式フォント（Latin Modern Math、TeX Gyre Termes Math など）は、TeX Live のフォントファイルを PowerPoint の中だけで一時的に読み込んで描きます（Windows にはインストールしません）。
+- 一覧にない名前や、オプション付きの指定は、一覧の一番下の「Type a font name...」から入力します。
+- Mac では一覧の画像を作れないため、項目が空白になります。
 
 ### 候補一覧（PC のフォント）
 
@@ -43,7 +50,7 @@ lualatex（PDF） → Ghostscript eps2write -dNoOutputFonts（EPS、文字はア
   - Japanese: 日本語用のフォント（OS/2 テーブルに JIS コードページがあるもの）だけを表示します。
   - Math: 数式用のフォント（MATH テーブルを持つもの。例: Cambria Math）だけを表示します。
 - 表示するのは LuaLaTeX（luaotfload）が名前で見つけられるフォントだけです。見つからない名前を指定すると、LuaLaTeX が毎回フォント一覧を作り直して遅くなるためです。
-- 一覧は初回に `texlua` で作られ、`%APPDATA%\IguanaTex\fontlist.txt` に保存されます。フォントを追加したら「Refresh font list」を押してください。新しいフォントが出ないときは、先に `luaotfload-tool -u` を実行して LuaLaTeX 側のフォント一覧を更新してください。
+- 一覧は初回に `texlua` で作られ、`%APPDATA%\IguanaTex\fontlist3.txt`（UTF-16。表示名、Windows の書体名、TeX Live 数式フォントのファイルも含む）に保存されます。フォントを追加したら「Refresh font list」を押してください。新しいフォントが出ないときは、先に `luaotfload-tool -u` を実行して LuaLaTeX 側のフォント一覧を更新してください。
 - 一覧作成のスクリプトは `resources\fontlist.lua` にあります。変更したら `python tools\gen_fontlist_module.py` で `src\FontListScript.bas` を作り直してください。
 
 | 種類 | 挿入される命令 |

@@ -41,6 +41,13 @@ Private FontListLoaded As Boolean
 Private ListMain As Collection
 Private ListJapanese As Collection
 Private ListMath As Collection
+' Per font (key FontKey): name shown in the galleries, Windows face name used for the preview
+Private DisplayNames As Collection
+Private FaceNames As Collection
+' Font files of the fonts that are not installed in Windows (TeX Live math fonts), key FontKey
+Private FontFiles As Collection
+' Preview pictures of the gallery items (key FontKey; "(default)" under its own key)
+Private PreviewPictures As Collection
 
 ' ---------------------------------------------------------------------------
 ' Stored (ribbon) fonts
@@ -211,14 +218,72 @@ Private Function KindFromControl(control As IRibbonControl) As String
     End Select
 End Function
 
-Public Sub RibbonFont_GetText(control As IRibbonControl, ByRef returnedVal)
-    returnedVal = GetRibbonFont(KindFromControl(control))
+Private Function KindLabel(ByVal Kind As String) As String
+    Select Case Kind
+        Case FONT_KIND_JAPANESE: KindLabel = "Japanese"
+        Case FONT_KIND_MATH: KindLabel = "Math"
+        Case Else: KindLabel = "Main"
+    End Select
+End Function
+
+' Gallery label: "Main: <font>", the font under its displayed (Japanese) name
+Public Sub RibbonFont_GetLabel(control As IRibbonControl, ByRef returnedVal)
+    Dim Kind As String, v As String
+    Kind = KindFromControl(control)
+    v = GetRibbonFont(Kind)
+    If v = vbNullString Then v = FONT_LIST_DEFAULT_LABEL Else v = FontDisplayName(v)
+    returnedVal = KindLabel(Kind) & ": " & v
 End Sub
 
-Public Sub RibbonFont_OnChange(control As IRibbonControl, text As String)
-    SetRibbonFont KindFromControl(control), text
-    ' Re-read so that "(default)" shows up as an empty box
+Public Sub RibbonFont_GetScreentip(control As IRibbonControl, ByRef returnedVal)
+    Dim v As String
+    v = GetRibbonFont(KindFromControl(control))
+    If v = vbNullString Then v = FONT_LIST_DEFAULT_LABEL
+    returnedVal = KindLabel(KindFromControl(control)) & " font: " & v
+End Sub
+
+' Selecting an item of a gallery
+Public Sub RibbonFont_OnAction(control As IRibbonControl, selectedId As String, selectedIndex As Integer)
+    Dim Kind As String
+    Kind = KindFromControl(control)
+    If selectedIndex <= 0 Then
+        SetRibbonFont Kind, vbNullString
+    Else
+        Dim col As Collection
+        Set col = FontListFor(Kind)
+        If selectedIndex <= col.Count Then SetRibbonFont Kind, col(selectedIndex)
+    End If
     InvalidateRibbon
+End Sub
+
+' "Type a font name..." button at the bottom of each gallery
+Public Sub RibbonFont_TypeName(control As IRibbonControl)
+    Dim Kind As String, v As String
+    Kind = control.Tag
+    If RegKeyForKind(Kind) = vbNullString Then Exit Sub
+    v = InputBox("LuaLaTeX name of the " & LCase$(KindLabel(Kind)) & " font (empty = default)." & vbNewLine & _
+                 "Options may be prefixed, e.g. [Scale=0.95]TeX Gyre Termes", "IguanaTeX - " & KindLabel(Kind) & " font", GetRibbonFont(Kind))
+    If StrPtr(v) = 0 Then Exit Sub ' Cancel
+    SetRibbonFont Kind, v
+    InvalidateRibbon
+End Sub
+
+Public Sub RibbonFont_GetSelectedItemIndex(control As IRibbonControl, ByRef returnedVal)
+    Dim Kind As String, v As String, col As Collection, i As Long
+    Kind = KindFromControl(control)
+    v = GetRibbonFont(Kind)
+    returnedVal = -1
+    If v = vbNullString Then
+        returnedVal = 0
+        Exit Sub
+    End If
+    Set col = FontListFor(Kind)
+    For i = 1 To col.Count
+        If StrComp(col(i), v, vbTextCompare) = 0 Then
+            returnedVal = i
+            Exit Sub
+        End If
+    Next i
 End Sub
 
 Public Sub RibbonClearFonts(control As IRibbonControl)
@@ -236,20 +301,57 @@ End Sub
 ' Font lists for the ribbon (fonts installed on this PC + fonts bundled with TeX Live)
 ' ---------------------------------------------------------------------------
 '
-' The installed fonts are listed once by a texlua script (resourcesontlist.lua, embedded in
+' The installed fonts are listed once by a texlua script (resources\fontlist.lua, embedded in
 ' module FontListScript): it takes the families from LuaLaTeX's own font database
 ' (luaotfload-tool --list), keeps those in the Windows font folders, and reads each font's
 ' OS/2 table (JIS code page -> Japanese) and MATH table (-> math font). Only names LuaLaTeX
 ' can find are listed (an unknown name makes LuaLaTeX rebuild its font database on every run). The result is cached in
-' %APPDATA%\IguanaTex\fontlist.txt; "Refresh font list" in the ribbon rebuilds it.
+' %APPDATA%\IguanaTex\fontlist3.txt (UTF-16); "Refresh font list" in the ribbon rebuilds it.
+' Each line also gives the name to show (the Japanese name of the font when it has one) and the
+' Windows face name used to draw the name in its own font in the ribbon galleries.
+
+Private Function FontKey(ByVal FontName As String) As String
+    FontKey = "k" & LCase$(Replace(Trim$(FontName), " ", vbNullString))
+End Function
 
 Private Sub AddUniqueFont(col As Collection, ByVal FontName As String)
     FontName = Trim$(FontName)
     If FontName = vbNullString Then Exit Sub
     On Error Resume Next
-    col.Add FontName, "k" & LCase$(Replace(FontName, " ", vbNullString))
+    col.Add FontName, FontKey(FontName)
     On Error GoTo 0
 End Sub
+
+Private Function LookupString(col As Collection, ByVal Key As String) As String
+    LookupString = vbNullString
+    If col Is Nothing Then Exit Function
+    On Error Resume Next
+    LookupString = col(Key)
+    On Error GoTo 0
+End Function
+
+' Name shown in the ribbon for a LuaLaTeX font name (options in brackets are kept)
+Public Function FontDisplayName(ByVal FontSpec As String) As String
+    Dim Opts As String, FontName As String, p As Long, d As String
+    FontName = NormalizeFontSpec(FontSpec)
+    If Left$(FontName, 1) = "[" Then
+        p = InStr(FontName, "]")
+        If p > 0 Then
+            Opts = Left$(FontName, p)
+            FontName = Trim$(Mid$(FontName, p + 1))
+        End If
+    End If
+    If Not FontListLoaded Then
+        ' do not run texlua just to show a label: wait until a list is opened
+        Dim fs As New FileSystemObject
+        If FontListCacheFile() <> vbNullString Then
+            If fs.FileExists(FontListCacheFile()) Then LoadFontLists
+        End If
+    End If
+    d = LookupString(DisplayNames, FontKey(FontName))
+    If d = vbNullString Then d = FontName
+    FontDisplayName = Opts & d
+End Function
 
 Private Sub AddFontPresets(col As Collection, ByVal Presets As String)
     Dim v As Variant
@@ -270,11 +372,11 @@ Public Function FontListCacheFile() As String
     #If Mac Then
         FontListCacheFile = vbNullString
     #Else
-        FontListCacheFile = FontListFolder() & "fontlist.txt"
+        FontListCacheFile = FontListFolder() & "fontlist3.txt"
     #End If
 End Function
 
-' Builds %APPDATA%\IguanaTex\fontlist.txt. Returns True on success.
+' Builds %APPDATA%\IguanaTex\fontlist3.txt. Returns True on success.
 Public Function RefreshFontList(Optional ByVal ShowErrors As Boolean = False) As Boolean
     RefreshFontList = False
     #If Mac Then
@@ -327,6 +429,10 @@ Private Sub LoadFontLists()
     Set ListMain = New Collection
     Set ListJapanese = New Collection
     Set ListMath = New Collection
+    Set DisplayNames = New Collection
+    Set FaceNames = New Collection
+    Set FontFiles = New Collection
+    Set PreviewPictures = New Collection
     
     #If Mac Then
     #Else
@@ -337,12 +443,20 @@ Private Sub LoadFontLists()
         If fs.FileExists(CacheFile) Then
             On Error Resume Next
             Dim ts As TextStream, ln As String, parts() As String
-            Set ts = fs.OpenTextFile(CacheFile, ForReading, False, TristateFalse)
+            Set ts = fs.OpenTextFile(CacheFile, ForReading, False, TristateTrue)
             Do While Not ts.AtEndOfStream
                 ln = ts.ReadLine
+                If Left$(ln, 1) = ChrW$(&HFEFF) Then ln = Mid$(ln, 2)
                 parts = Split(ln, vbTab)
                 If UBound(parts) >= 2 Then
                     If parts(2) <> vbNullString Then
+                        If UBound(parts) >= 4 Then
+                            DisplayNames.Add parts(3), FontKey(parts(2))
+                            FaceNames.Add parts(4), FontKey(parts(2))
+                        End If
+                        If UBound(parts) >= 5 Then
+                            If parts(5) <> vbNullString Then FontFiles.Add parts(5), FontKey(parts(2))
+                        End If
                         If parts(1) = "1" Then
                             AddUniqueFont ListMath, parts(2)
                         Else
@@ -383,8 +497,70 @@ Public Sub RibbonFont_GetItemLabel(control As IRibbonControl, index As Integer, 
     Else
         Dim col As Collection
         Set col = FontListFor(KindFromControl(control))
+        If index <= col.Count Then returnedVal = FontDisplayName(col(index)) Else returnedVal = vbNullString
+    End If
+End Sub
+
+' Tooltip of an item: the name given to LuaLaTeX
+Public Sub RibbonFont_GetItemScreentip(control As IRibbonControl, index As Integer, ByRef returnedVal)
+    If index <= 0 Then
+        returnedVal = "Keep the font of the LaTeX document"
+    Else
+        Dim col As Collection
+        Set col = FontListFor(KindFromControl(control))
         If index <= col.Count Then returnedVal = col(index) Else returnedVal = vbNullString
     End If
+End Sub
+
+' Picture of an item: its name drawn in its own font (math fonts: followed by a formula sample)
+Public Sub RibbonFont_GetItemImage(control As IRibbonControl, index As Integer, ByRef returnedVal)
+    #If Mac Then
+    #Else
+        Dim col As Collection, FontName As String, Key As String, pic As IPictureDisp, IsMath As Boolean
+        IsMath = (KindFromControl(control) = FONT_KIND_MATH)
+        Set col = FontListFor(KindFromControl(control))
+        If index <= 0 Then
+            Key = "(default)"
+        ElseIf index <= col.Count Then
+            FontName = col(index)
+            Key = FontKey(FontName)
+        Else
+            Exit Sub
+        End If
+        If IsMath Then Key = "math:" & Key
+        On Error Resume Next
+        Set pic = PreviewPictures(Key)
+        On Error GoTo 0
+        If pic Is Nothing Then
+            If index <= 0 Then
+                If IsMath Then
+                    Set pic = FontNamePicture(FONT_LIST_DEFAULT_LABEL, vbNullString, vbNullString, PREVIEW_MATH_ITEM_WIDTH)
+                Else
+                    Set pic = FontNamePicture(FONT_LIST_DEFAULT_LABEL, vbNullString)
+                End If
+            Else
+                Dim Face As String, FontFile As String
+                Face = LookupString(FaceNames, FontKey(FontName))
+                FontFile = LookupString(FontFiles, FontKey(FontName))
+                ' a TeX Live font: load its file for this process; if that fails, use the UI font
+                If FontFile <> vbNullString Then
+                    If Not LoadPrivateFont(FontFile) Then Face = vbNullString
+                End If
+                ' TeX Live fonts that are not in the list file are drawn in the UI font
+                If IsMath Then
+                    If Face = vbNullString Then
+                        Set pic = FontNamePicture(FontDisplayName(FontName), vbNullString, vbNullString, PREVIEW_MATH_ITEM_WIDTH)
+                    Else
+                        Set pic = FontNamePicture(FontDisplayName(FontName), Face, MathSampleText(), PREVIEW_MATH_ITEM_WIDTH)
+                    End If
+                Else
+                    Set pic = FontNamePicture(FontDisplayName(FontName), Face)
+                End If
+            End If
+            If Not pic Is Nothing Then PreviewPictures.Add pic, Key
+        End If
+        If Not pic Is Nothing Then Set returnedVal = pic
+    #End If
 End Sub
 
 Public Sub RibbonFont_GetItemID(control As IRibbonControl, index As Integer, ByRef returnedVal)

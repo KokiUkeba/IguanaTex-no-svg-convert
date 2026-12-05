@@ -11,20 +11,29 @@
 						screentip="Regenerate selection" supertip="Regenerate the selected displays, or all displays on the selected slides, optionally changing size, color or fonts." />
 				</group>
 				<group id="IguanaTexLuaGroupFonts" label="Fonts">
-					<comboBox id="cmbFontMain" tag="Main" label="Main" sizeString="WWWWWWWWWWWWWW" getText="RibbonFont_GetText" onChange="RibbonFont_OnChange" getItemCount="RibbonFont_GetItemCount" getItemLabel="RibbonFont_GetItemLabel" getItemID="RibbonFont_GetItemID"
-						screentip="Main (Latin) font" supertip="fontspec: \setmainfont{...}. Lists the fonts installed on this PC, then fonts bundled with TeX Live; any name can be typed. Leave empty to keep the document's font. Options may be prefixed, e.g. [Scale=0.95]TeX Gyre Termes.">
-					</comboBox>
-					<comboBox id="cmbFontJapanese" tag="Japanese" label="Japanese" sizeString="WWWWWWWWWWWWWW" getText="RibbonFont_GetText" onChange="RibbonFont_OnChange" getItemCount="RibbonFont_GetItemCount" getItemLabel="RibbonFont_GetItemLabel" getItemID="RibbonFont_GetItemID"
-						screentip="Japanese font" supertip="luatexja-fontspec: \setmainjfont{...}. Leave empty to not load luatexja-fontspec.">
-					</comboBox>
-					<comboBox id="cmbFontMath" tag="Math" label="Math" sizeString="WWWWWWWWWWWWWW" getText="RibbonFont_GetText" onChange="RibbonFont_OnChange" getItemCount="RibbonFont_GetItemCount" getItemLabel="RibbonFont_GetItemLabel" getItemID="RibbonFont_GetItemID"
-						screentip="Math font" supertip="unicode-math: \setmathfont{...}. Leave empty to not load unicode-math.">
-					</comboBox>
+					<gallery id="galFontMain" tag="Main" getLabel="RibbonFont_GetLabel" showImage="false" columns="1" itemWidth="300" itemHeight="30" showItemLabel="false"
+						getItemCount="RibbonFont_GetItemCount" getItemLabel="RibbonFont_GetItemLabel" getItemID="RibbonFont_GetItemID" getItemImage="RibbonFont_GetItemImage" getItemScreentip="RibbonFont_GetItemScreentip"
+						getSelectedItemIndex="RibbonFont_GetSelectedItemIndex" onAction="RibbonFont_OnAction" invalidateContentOnDrop="false"
+						screentip="Main (Latin) font" supertip="fontspec: \setmainfont{...}. Each name is shown in its own font: the fonts installed on this PC, then fonts bundled with TeX Live. Use &quot;Type a font name...&quot; for any other font, or for options such as [Scale=0.95]TeX Gyre Termes.">
+						<button id="btnTypeFontMain" tag="Main" label="Type a font name..." onAction="RibbonFont_TypeName" />
+					</gallery>
+					<gallery id="galFontJapanese" tag="Japanese" getLabel="RibbonFont_GetLabel" showImage="false" columns="1" itemWidth="300" itemHeight="30" showItemLabel="false"
+						getItemCount="RibbonFont_GetItemCount" getItemLabel="RibbonFont_GetItemLabel" getItemID="RibbonFont_GetItemID" getItemImage="RibbonFont_GetItemImage" getItemScreentip="RibbonFont_GetItemScreentip"
+						getSelectedItemIndex="RibbonFont_GetSelectedItemIndex" onAction="RibbonFont_OnAction" invalidateContentOnDrop="false"
+						screentip="Japanese font" supertip="luatexja-fontspec: \setmainjfont{...}. (default) does not load luatexja-fontspec.">
+						<button id="btnTypeFontJapanese" tag="Japanese" label="Type a font name..." onAction="RibbonFont_TypeName" />
+					</gallery>
+					<gallery id="galFontMath" tag="Math" getLabel="RibbonFont_GetLabel" showImage="false" columns="1" itemWidth="460" itemHeight="30" showItemLabel="false"
+						getItemCount="RibbonFont_GetItemCount" getItemLabel="RibbonFont_GetItemLabel" getItemID="RibbonFont_GetItemID" getItemImage="RibbonFont_GetItemImage" getItemScreentip="RibbonFont_GetItemScreentip"
+						getSelectedItemIndex="RibbonFont_GetSelectedItemIndex" onAction="RibbonFont_OnAction" invalidateContentOnDrop="false"
+						screentip="Math font" supertip="unicode-math: \setmathfont{...}. (default) does not load unicode-math.">
+						<button id="btnTypeFontMath" tag="Math" label="Type a font name..." onAction="RibbonFont_TypeName" />
+					</gallery>
 					<separator id="sepFonts" />
 					<button id="btnApplyFonts" label="Apply fonts to selection" imageMso="FontDialog" size="large" onAction="RibbonApplyFontsToSelection"
 						screentip="Apply fonts to selection" supertip="Regenerate the selected displays (or all displays on the selected slides) with the fonts above." />
 					<button id="btnClearFonts" label="Clear fonts" imageMso="ClearFormatting" size="normal" onAction="RibbonClearFonts"
-						screentip="Clear fonts" supertip="Empty the three font boxes: new displays use the fonts of the LaTeX document." />
+						screentip="Clear fonts" supertip="Set the three fonts to (default): new displays use the fonts of the LaTeX document." />
 					<button id="btnRefreshFonts" label="Refresh font list" imageMso="Refresh" size="normal" onAction="RibbonRefreshFontList"
 						screentip="Refresh font list" supertip="Re-read the fonts installed on this PC (only fonts that LuaLaTeX can find are listed). Use it after installing new fonts." />
 				</group>
