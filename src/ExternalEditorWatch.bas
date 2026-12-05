@@ -11,6 +11,8 @@ Attribute VB_Name = "ExternalEditorWatch"
 ' The files go to the project folder "<presentation>_iguanatex" (or the only "*iguanatex" folder) next
 ' to the presentation when there is one (or it is created, if the CreateProjectFolder setting is on),
 ' and are kept; otherwise to the temp folder, where files of earlier edits are deleted after 2 days.
+' In the project folder each display has one linked file (see ProjectLink): Edit opens that file
+' again instead of making a new one. The ID line of a linked file is not part of the code.
 '
 ' On Mac (no Windows timer), the former ExternalEditorForm dialog is still used.
 Option Explicit
@@ -56,6 +58,7 @@ Private Type ExtSession
     Shape As Object         ' KIND_EDIT: display being edited
     SlideID As Long         ' KIND_NEW: slide on which to create the display
     SizeText As String      ' KIND_NEW: font size
+    LinkID As String        ' KIND_NEW in the project folder: ID written in the file, given to the display
     Started As Date
 End Type
 
@@ -71,15 +74,29 @@ Public Function ExtEditNew(ByVal TempPath As String, ByVal LatexCode As String, 
     s.Kind = KIND_NEW
     s.SlideID = SlideID
     s.SizeText = SizeText
-    ExtEditNew = StartSession(s, TempPath, LatexCode)
+    ' In the project folder: a linked file "slideNN_eqMM.tex" with a new ID
+    Dim LinkedPath As String
+    LinkedPath = NewLinkedFile(SlideID, LatexCode, s.LinkID)
+    ExtEditNew = StartSession(s, TempPath, LatexCode, LinkedPath)
 End Function
 
 Public Function ExtEditShape(ByVal TempPath As String, ByVal LatexCode As String, ByVal oldshape As Shape) As Boolean
     Dim s As ExtSession
     s.Kind = KIND_EDIT
     Set s.Shape = oldshape
-    ExtEditShape = StartSession(s, TempPath, LatexCode)
+    ' In the project folder: the file linked to the display (made if needed)
+    ExtEditShape = StartSession(s, TempPath, LatexCode, EnsureLinkForEdit(oldshape, LatexCode))
 End Function
+
+' A linked file was written by the add-in: do not take it for an edit of the user
+Public Sub ExtEditFileWrittenByAddin(ByVal FilePath As String)
+    Dim i As Long
+    i = FindSession(FilePath)
+    If i >= 0 Then
+        mSessions(i).Stamp = FileStamp(FilePath)
+        mSessions(i).PendingStamp = vbNullString
+    End If
+End Sub
 
 Public Function ExtEditFromForm(ByVal TempPath As String, ByVal LatexCode As String) As Boolean
     Dim s As ExtSession
@@ -100,36 +117,48 @@ Public Sub ExtEditFormClosed()
     Loop
 End Sub
 
-Private Function StartSession(s As ExtSession, ByVal TempPath As String, ByVal LatexCode As String) As Boolean
-    ' Where to put the file: the project folder (see ProjectTexFolder; files kept), otherwise the
-    ' temp folder (files deleted after OLD_FILE_AGE days).
-    ' A new file name each time, so that the editor opens a new tab.
+Private Function StartSession(s As ExtSession, ByVal TempPath As String, ByVal LatexCode As String, _
+                              Optional ByVal LinkedPath As String = vbNullString) As Boolean
+    ' LinkedPath: file of the project folder linked to the display (already written), opened as it is.
+    ' Otherwise a new file in the temp folder (files deleted after OLD_FILE_AGE days), with a new
+    ' name each time so that the editor opens a new tab.
     Dim Folder As String
     Dim FilePrefix As String
-    Folder = ProjectTexFolder()
-    If Folder <> vbNullString Then
-        FilePrefix = UniqueFilePrefix(Folder, SlidePrefix(s) & Format$(Now, "mmdd_hhnnss"))
+    If LinkedPath <> vbNullString Then
+        s.FilePath = LinkedPath
+        Dim i As Long
+        i = FindSession(LinkedPath)
+        If i >= 0 Then
+            ' Already watched (edited again): follow the current display
+            mSessions(i).Kind = s.Kind
+            Set mSessions(i).Shape = s.Shape
+            mSessions(i).SlideID = s.SlideID
+            mSessions(i).SizeText = s.SizeText
+            mSessions(i).LinkID = s.LinkID
+            mSessions(i).Stamp = FileStamp(LinkedPath)
+            mSessions(i).PendingStamp = vbNullString
+            mSessions(i).Started = Now
+            StartSession = LaunchEditor(LinkedPath)
+            Exit Function
+        End If
     Else
         Folder = CleanPath(TempPath)
         If Not IsPathWritable(Folder) Then Exit Function
         DeleteOldFiles Folder
         FilePrefix = UniqueFilePrefix(Folder, "ext_" & DefaultFilePrefix & "_" & Format$(Now, "mmdd_hhnnss"))
+        TempPath = Folder
+
+        On Error GoTo WriteError
+        WriteToFile TempPath, FilePrefix, ".tex", LatexCode
+        On Error GoTo 0
+        s.FilePath = TempPath & FilePrefix & ".tex"
     End If
-    TempPath = Folder
 
-    On Error GoTo WriteError
-    WriteToFile TempPath, FilePrefix, ".tex", LatexCode
-    On Error GoTo 0
-
-    s.FilePath = TempPath & FilePrefix & ".tex"
     s.Stamp = FileStamp(s.FilePath)
     s.PendingStamp = vbNullString
     s.Started = Now
 
-    On Error GoTo ShellError
-    ' WScript.Shell keeps non-ANSI characters of the path (VBA's Shell does not)
-    CreateObject("WScript.Shell").Run ShellEscape(GetEditorPath()) & " " & ShellEscape(s.FilePath), 1, False
-    On Error GoTo 0
+    If Not LaunchEditor(s.FilePath) Then Exit Function
 
     AddSession s
     StartSession = True
@@ -138,6 +167,14 @@ Private Function StartSession(s As ExtSession, ByVal TempPath As String, ByVal L
 WriteError:
     MsgBox "Could not write the file " & TempPath & FilePrefix & ".tex" & vbCrLf & Err.Description, _
            vbOKOnly Or vbExclamation, "Error"
+    Exit Function
+End Function
+
+Private Function LaunchEditor(ByVal FilePath As String) As Boolean
+    On Error GoTo ShellError
+    ' WScript.Shell keeps non-ANSI characters of the path (VBA's Shell does not)
+    CreateObject("WScript.Shell").Run ShellEscape(GetEditorPath()) & " " & ShellEscape(FilePath), 1, False
+    LaunchEditor = True
     Exit Function
 ShellError:
     MsgBox "Error Launching External Editor." & vbCrLf & _
@@ -268,7 +305,7 @@ Private Sub CheckSessions()
                 ' Its LaTeX window is open: update the code in it
                 If IsUserFormLoaded("LatexForm") Then
                     mSessions(i).Stamp = Stamp
-                    UpdateOpenLatexForm ReadAll(mSessions(i).FilePath)
+                    UpdateOpenLatexForm StripLinkHeader(ReadAll(mSessions(i).FilePath))
                 ElseIf mSessions(i).Kind = KIND_FORM Then
                     RemoveSession i
                     GoTo NextIteration
@@ -292,9 +329,18 @@ Private Sub ReloadSession(ByVal i As Long)
     s = mSessions(i)
 
     Dim LatexCode As String
-    LatexCode = ReadAll(s.FilePath)
+    LatexCode = StripLinkHeader(ReadAll(s.FilePath))
 
     If s.Kind = KIND_EDIT Then
+        If Not SelectShape(s.Shape) Then
+            ' The display was replaced (e.g. regenerated by a batch): find it by the ID of its file
+            Dim Found As Shape
+            Set Found = FindDisplayByLinkID(ActivePresentation, LinkIDInText(ReadAll(s.FilePath)))
+            If Not Found Is Nothing Then
+                Set s.Shape = Found
+                Set mSessions(i).Shape = Found
+            End If
+        End If
         If Not SelectShape(s.Shape) Then
             RemoveSession i
             MsgBox "The IguanaTex display edited in " & s.FilePath & " no longer exists." & vbCrLf & _
@@ -313,6 +359,8 @@ Private Sub ReloadSession(ByVal i As Long)
         LatexForm.textboxSize.Text = s.SizeText
         SetupNewLatexForm
         LatexForm.TextWindow1.Text = LatexCode
+        ' The display gets the ID written in the file
+        If s.LinkID <> vbNullString Then SetPendingLink s.LinkID, s.FilePath
     End If
 
     Set ExtEditGeneratedShape = Nothing
@@ -322,6 +370,7 @@ Private Sub ReloadSession(ByVal i As Long)
     LatexForm.Show vbModal
     mBusy = True
     mShownPath = vbNullString
+    ClearPendingLink
 
     ' Once a display has been generated, further saves regenerate that display
     If Not ExtEditGeneratedShape Is Nothing Then
@@ -363,34 +412,19 @@ NoFile:
     FileStamp = vbNullString
 End Function
 
-' "slide03_" for the slide of the display (empty if unknown)
-Private Function SlidePrefix(s As ExtSession) As String
-    On Error GoTo Unknown
-    Dim idx As Long
-    If s.Kind = KIND_NEW Then
-        idx = ActivePresentation.Slides.FindBySlideID(s.SlideID).SlideIndex
-    ElseIf s.Kind = KIND_EDIT Then
-        Dim p As Object
-        Set p = s.Shape.Parent
-        Do While TypeName(p) <> "Slide"
-            Set p = p.Parent
-        Loop
-        idx = p.SlideIndex
-    End If
-    If idx > 0 Then SlidePrefix = "slide" & Format$(idx, "00") & "_"
-    Exit Function
-Unknown:
-    SlidePrefix = vbNullString
-End Function
-
 ' Project folder for the code of the active presentation (with a trailing separator), or ""
 '   1) "<presentation name>_iguanatex" in the folder of the presentation
 '   2) otherwise the only folder named "*iguanatex" there
 '   3) otherwise, if the "CreateProjectFolder" setting is on, a new "<presentation name>_iguanatex"
 Public Function ProjectTexFolder() As String
+    ProjectTexFolder = ProjectTexFolderFor(ActivePresentation, True)
+End Function
+
+' Same for a given presentation; AllowCreate = False never creates the folder (step 3 skipped)
+Public Function ProjectTexFolderFor(ByVal Pres As Presentation, ByVal AllowCreate As Boolean) As String
     On Error GoTo NoFolder
     Dim PresPath As String
-    PresPath = ActivePresentation.path
+    PresPath = Pres.path
     If PresPath = vbNullString Then Exit Function ' never saved
     If LCase$(Left$(PresPath, 4)) = "http" Then
         ' OneDrive/SharePoint (AutoSave): use the local folder synchronized with it
@@ -403,9 +437,9 @@ Public Function ProjectTexFolder() As String
     If Not fs.FolderExists(PresPath) Then Exit Function
 
     Dim OwnFolder As String
-    OwnFolder = PresPath & fs.GetBaseName(ActivePresentation.Name) & PROJECT_FOLDER_SUFFIX
+    OwnFolder = PresPath & fs.GetBaseName(Pres.Name) & PROJECT_FOLDER_SUFFIX
     If fs.FolderExists(OwnFolder) Then
-        ProjectTexFolder = OwnFolder & PathSep
+        ProjectTexFolderFor = OwnFolder & PathSep
         Exit Function
     End If
 
@@ -419,14 +453,14 @@ Public Function ProjectTexFolder() As String
         End If
     Next sf
     If n = 1 Then
-        ProjectTexFolder = PresPath & Found & PathSep
-    ElseIf GetITSetting("CreateProjectFolder", False) Then
+        ProjectTexFolderFor = PresPath & Found & PathSep
+    ElseIf AllowCreate And GetITSetting("CreateProjectFolder", False) Then
         fs.CreateFolder OwnFolder
-        ProjectTexFolder = OwnFolder & PathSep
+        ProjectTexFolderFor = OwnFolder & PathSep
     End If
     Exit Function
 NoFolder:
-    ProjectTexFolder = vbNullString
+    ProjectTexFolderFor = vbNullString
 End Function
 
 ' Maps a OneDrive/SharePoint URL to the local folder that OneDrive synchronizes with it,

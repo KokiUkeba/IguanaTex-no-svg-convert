@@ -12,6 +12,11 @@ Option Explicit
 Public WithEvents App As Application
 Attribute App.VB_VarHelpID = -1
 
+' Sync the displays with their .tex files (project folder) once the presentation is open
+Private Sub App_PresentationOpen(ByVal Pres As Presentation)
+    QueueOpenSync Pres
+End Sub
+
 Private Sub App_WindowBeforeDoubleClick(ByVal Sel As Selection, ByRef Cancel As Boolean)
     If (TryEditLatexEquation()) Then
         Cancel = True

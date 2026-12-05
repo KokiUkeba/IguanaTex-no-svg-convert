@@ -1,4 +1,4 @@
-# IguanaTex LuaLaTeX edition (1.63.2)
+# IguanaTex LuaLaTeX edition (1.64.0)
 
 IguanaTex 1.62.1（no-svg-convert 版）を `iguanatex改善案.jpg` に沿って作り直した PowerPoint アドインです。
 
@@ -74,7 +74,7 @@ lualatex（PDF） → Ghostscript eps2write -dNoOutputFonts（EPS、文字はア
 
 Main Settings で外部エディタを「Use as default」にすると、New / Edit LaTeX display でコードを外部エディタで開きます。
 
-- 押すたびに別のファイルを作るので、エディタでは新しいタブで開きます。押した後すぐにリボンへ戻るので、エディタを開いたままでも続けて使えます。
+- 押した後すぐにリボンへ戻るので、エディタを開いたままでも続けて使えます。プロジェクトフォルダ（下記）がないときは、押すたびに temp フォルダに別のファイルを作ります。
 - エディタでファイルを保存すると、そのコードで LaTeX ウィンドウが自動で開きます（旧「Reload modified code」）。生成した後にもう一度保存すると、同じ図形を再生成します。
 - LaTeX ウィンドウの「External Editor」ボタンから開いた場合は、保存するたびにそのウィンドウのコードが更新されます。
 - 保存先（上から順に判定）:
@@ -82,7 +82,26 @@ Main Settings で外部エディタを「Use as default」にすると、New / E
   2. 名前が `iguanatex` で終わるフォルダが 1 つだけあれば、そのフォルダ
   3. Main Settings の「Create "<pptx name>_iguanatex" …」がオンなら、`<pptx名>_iguanatex` を作成
   4. それ以外は temp フォルダ（2 日たったファイルは削除）
-- プロジェクトフォルダのファイル（`slide03_1205_142112.tex` など）は削除しません。OneDrive の自動保存中の pptx でも、同期しているローカルフォルダを探します。
+- OneDrive の自動保存中の pptx でも、同期しているローカルフォルダを探します。
+- LaTeX ウィンドウの「External Editor」ボタンから開いたファイルは、常に temp フォルダに作ります。
+
+## プロジェクトフォルダの .tex ファイルとの紐付け（Windows）
+
+プロジェクトフォルダ（上の 1〜3）があるプレゼンでは、各図形が 1 つの .tex ファイルに紐付きます。**コードは .tex ファイルが正**で、PowerPoint を開かずにエディタで編集できます（git での管理にも向きます）。サイズ・色・フォントは今までどおり図形側に保存されます。
+
+- **紐付け**: 図形のタグ（IGUANATEXID）とファイル先頭の `% IguanaTeX-ID: …` の行で結び付けます。この行はコードには含まれません。ファイル名を変えても ID で見つけます。
+- **ファイル名**: 新しい図形は `slide03_eq01.tex` のように自動で付きます（作成時のスライド番号と連番。並べ替えてもずれは気にしなくて大丈夫です）。
+- **作られるタイミング**: プロジェクトフォルダがある状態で図形を生成・再生成したとき。以前に作った図形は Edit したときに ID とファイルができます。
+- **Edit**: 外部エディタでは毎回同じファイルを開きます。ファイルだけが変わっていれば、ファイルのコードで編集します。
+- **同期**: プレゼンを開いたときと、リボンの「Sync with .tex folder」で行います。
+  - ファイルだけ変わった図形 → 確認してから、ファイルのコードで再生成
+  - 図形だけ変わった（LaTeX ウィンドウ、一括置換など） → ファイルを書き換え
+  - 両方変わった → ファイルを使う / 図形を使う / 何もしない を選択
+  - 最後に一致したときのコードのハッシュ（IGUANATEXSYNC）で、どちらが変わったかを判定します。
+- **コピーした図形**: 同じ ID の図形が 2 つあると、後ろ（スライド順）の図形に次の Edit か同期で新しい ID とファイルを付けます。
+- **ファイルを消した場合**: 図形はそのまま使えます。Edit したときに図形のコードからファイルを作り直します。
+- **ID のないファイル**: 同期では無視します。「Read from file」や「Generate from default .tex file」でプロジェクトフォルダのファイルから生成すると、そのファイルに ID の行を加えて紐付けます。
+- PowerPoint を開いたまま紐付いたファイルを保存したときの動き（LaTeX ウィンドウが開く）は、上の外部エディタと同じです。
 
 ## 必要なもの
 
@@ -111,7 +130,7 @@ powershell -ExecutionPolicy Bypass -File build\build.ps1
 |---|---|
 | `compile_check.ps1` | VBA のコンパイルチェック |
 | `gen_fontlist_module.py` | `resources\fontlist.lua` を VBA モジュールに埋め込む |
-| `selftest.ps1` + `SelfTest.bas` | PowerPoint 上での E2E テスト（新規作成、フォント・色、再生成、フォント適用、一括編集、旧 PNG 図形の再生成） |
+| `selftest.ps1` + `SelfTest.bas` | PowerPoint 上での E2E テスト（新規作成、フォント・色、再生成、フォント適用、一括編集、旧 PNG 図形の再生成）。`-Only TestLink` で .tex ファイルとの紐付けのテスト |
 | `uishots.ps1` | リボンとダイアログのスクリーンショット |
 | `migrate_forms.ps1` / `set_form_code.py` | フォームのデザイナー移行（作業済み） |
 

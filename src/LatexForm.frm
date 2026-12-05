@@ -28,7 +28,6 @@ Private DisplayFontMain As String
 Private DisplayFontJapanese As String
 Private DisplayFontMath As String
 
-Private theAppEventHandler As New AppEventHandler
 
 #If Mac Then
     Public TextWindow1 As New TextWindow
@@ -39,7 +38,9 @@ Private theAppEventHandler As New AppEventHandler
 #End If
 
 Sub InitializeApp()
-    Set theAppEventHandler.App = Application
+    ' The handler lives in a standard module: variables of this form are lost when it is unloaded
+    If AppEvents Is Nothing Then Set AppEvents = New AppEventHandler
+    Set AppEvents.App = Application
 
     AddMenuItem "New Latex display...", "NewLatexEquation", 18 '226
     AddMenuItem "Edit Latex display...", "EditLatexEquation", 37
@@ -465,6 +466,8 @@ Sub ButtonRun_Click()
 
     ' Add tags
     AddTagsToShape NewShape, FontMain, FontJapanese, FontMath
+    ' Link the display to its .tex file in the project folder (see ProjectLink)
+    LinkAfterGenerate NewShape, oldshape, TextWindow1.Text
 
     ' Copy animation settings and formatting from old image, then delete it
     If ButtonRun.Caption = "ReGenerate" Then
@@ -1041,6 +1044,7 @@ End Sub
 
 Private Sub UserForm_Terminate()
     ExtEditFormClosed
+    ClearPendingLink
 End Sub
 
 Public Function isFormModeless() As Boolean
@@ -1275,14 +1279,14 @@ End Sub
 
 Sub ButtonLoadFile_Click()
     MultiPage1.value = 0
-    TextWindow1.Text = ReadAll(TextBoxFile.Text)
+    TextWindow1.Text = PrepareLinkFromFile(TextBoxFile.Text)
     ToggleInputMode
 End Sub
 
 
 Private Sub ButtonLoadAndGenerate_Click()
     MultiPage1.value = 0
-    TextWindow1.Text = ReadAll(TextBoxFile.Text)
+    TextWindow1.Text = PrepareLinkFromFile(TextBoxFile.Text)
     ToggleInputMode
     ButtonRun_Click
 End Sub

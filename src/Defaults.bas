@@ -37,7 +37,7 @@ Public Const WrongPathSep As String = "/"
 #End If
 
 Public Const IGUANATEX_VERSION As Integer = 163
-Public Const IGUANATEX_VERSION_STRING As String = "1.63.2 LuaLaTeX edition"
+Public Const IGUANATEX_VERSION_STRING As String = "1.64.0 LuaLaTeX edition"
 
 ' Conversion commands. lualatex and dvisvgm are prefixed by the "LaTeX executables prefix"
 ' from Main Settings; the Ghostscript command is a setting. All options are user settings.

@@ -1,6 +1,9 @@
 Attribute VB_Name = "Macros"
 Option Explicit
 
+' Application events (AppEventHandler), set by LatexForm.InitializeApp
+Public AppEvents As AppEventHandler
+
 Public RegenerateContinue As Boolean
 
 Sub NewLatexEquation()
@@ -126,12 +129,12 @@ Private Function TryProcessShape(oldshape As Shape) As Boolean
             For j = 1 To .count
                 Debug.Print .Name(j) & vbTab & .value(j)
             Next j
+            ' Code of its linked .tex file when only the file changed (asks if both changed)
+            TryProcessShape = True
+            If Not ResolveCodeForShape(oldshape, .item("LATEXADDIN"), LatexText) Then Exit Function
             Load LatexForm
-            
-            LatexText = .item("LATEXADDIN")
             LatexForm.RetrieveOldShapeInfo oldshape, LatexText
             ShowLatexForm oldshape
-            TryProcessShape = True
             Exit Function
         ElseIf .item("SOURCE") <> vbNullString Then ' we're dealing with a Texpoint display
             For j = 1 To .count
@@ -361,9 +364,9 @@ Sub RegenerateOneDisplay(vSh As Shape)
             DoneProcessingShape = True
             RegenerateForm.LabelShapeNumber.Caption = RegenerateForm.LabelShapeNumber.Caption + 1
             DoEvents
+            ' Code of its linked .tex file when only the file changed (asks if both changed)
+            If Not ResolveCodeForShape(vSh, .item("LATEXADDIN"), LatexText) Then Exit Sub
             Load LatexForm
-            
-            LatexText = .item("LATEXADDIN")
             LatexForm.RetrieveOldShapeInfo vSh, LatexText
 
             Apply_BatchEditSettings
@@ -666,10 +669,21 @@ Function CountDisplaysInSlide(vSl As Slide) As Integer
 End Function
 
 Private Sub Auto_Open()
-    ' Runs when the add-in is loaded
+    ' Runs when the add-in is loaded (not always: the ribbon's onLoad also calls InitializeAddin)
+    InitializeAddin
+End Sub
+
+' Application events, menu items, sync of the presentations already open. Once per session.
+Public Sub InitializeAddin()
+    Static Done As Boolean
+    If Done Then Exit Sub
+    Done = True
+    On Error Resume Next
     LatexForm.InitializeApp
     Load LatexForm
     Unload LatexForm
+    ' Presentations opened with PowerPoint (double-click on a file) may be open already
+    QueueOpenPresentations
 End Sub
 
 Private Sub Auto_Close()
@@ -705,7 +719,7 @@ Public Sub LoadDefaultFileAndGenerate()
     End If
     Load LatexForm
     If FileExists(LatexForm.TextBoxFile.Text) And isTex(LatexForm.TextBoxFile.Text) Then
-        LatexForm.TextWindow1.Text = ReadAll(LatexForm.TextBoxFile.Text)
+        LatexForm.TextWindow1.Text = PrepareLinkFromFile(LatexForm.TextBoxFile.Text)
         LatexForm.FrameProcess.Visible = True
         LatexForm.MultiPage1.value = 0
         LatexForm.MultiPage1.Visible = True
@@ -741,6 +755,11 @@ End Sub
 
 Public Sub RibbonLoadDefaultFileAndGenerate(control As IRibbonControl)
     LoadDefaultFileAndGenerate
+End Sub
+
+Public Sub RibbonSyncProjectFolder(control As IRibbonControl)
+    If Application.Presentations.count = 0 Then Exit Sub
+    SyncProjectFolder ActivePresentation, True
 End Sub
 
 Public Sub RibbonAbout(control As IRibbonControl)

@@ -197,6 +197,7 @@ End Function
 
 Public Sub RibbonOnLoad(ribbon As IRibbonUI)
     Set TheRibbon = ribbon
+    InitializeAddin ' Auto_Open of the add-in does not always run
 End Sub
 
 Public Sub ActivateIguanaTexTab()

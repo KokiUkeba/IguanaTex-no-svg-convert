@@ -1,3 +1,19 @@
+New in IguanaTex 1.64.0 LuaLaTeX edition (December 5, 2026)
+- .tex files of the project folder ("<pptx name>_iguanatex") are linked to their displays (Windows). The code of a
+  linked display lives in its .tex file and can be edited without PowerPoint (git friendly); size, color and fonts stay
+  in PowerPoint. The link is an ID in the shape tags and in the first line of the file (% IguanaTeX-ID: ...), so renamed
+  files stay linked. New files are named slideNN_eqMM.tex. Displays made before get their ID and file when edited.
+- Sync: when a presentation is opened and with the new ribbon button "Sync with .tex folder". Displays whose file
+  changed are regenerated from it (after asking); files of displays changed in PowerPoint are rewritten; when both
+  changed you choose. A hash of the last synced code (IGUANATEXSYNC) tells which side changed. Copied displays get
+  their own ID and file; a deleted file is written again from the display at the next Edit. Files without an ID are
+  ignored, except a file of the project folder used by "Read from file" / "Generate from default .tex file", which
+  gets linked.
+- External editor: a linked display always opens its own file; the External Editor button of the LaTeX window uses
+  the temp folder.
+- The add-in is also initialized from the ribbon (Auto_Open does not always run), and the application event handler
+  is kept in a standard module, so the open event is received.
+
 New in IguanaTex 1.63.2 LuaLaTeX edition (December 5, 2026)
 - Ribbon font lists look like the Office font list: the Main / Japanese / Math boxes are now galleries whose items show
   each font name drawn in its own font. Fonts with a Japanese name are listed under it (MS Mincho -> ＭＳ 明朝, Yu Gothic ->
