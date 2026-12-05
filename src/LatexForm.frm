@@ -607,6 +607,8 @@ Sub ButtonRun_Click()
 
     ' Select the new shape
     NewShape.Select
+    ' Let an external edit of this code follow the new display
+    Set ExtEditGeneratedShape = NewShape
 
 
     ' Delete temp files if not in debug mode, external editor not used, and chose not to keep them in Main Settings
@@ -848,7 +850,12 @@ Sub ButtonMakeDefault_Click()
 End Sub
 
 Sub CmdButtonExternalEditor_Click()
-    ExternalEditorForm.LaunchExternalEditor TextBoxTempFolder.Text, TextWindow1.Text
+    #If Mac Then
+        ExternalEditorForm.LaunchExternalEditor TextBoxTempFolder.Text, TextWindow1.Text
+    #Else
+        ' Saving the file in the editor updates the code in this window
+        ExtEditFromForm TextBoxTempFolder.Text, TextWindow1.Text
+    #End If
 End Sub
 
 Sub CmdButtonImportCode_Click()
@@ -1030,6 +1037,10 @@ Private Sub UserForm_Initialize()
     FrameProcess.Visible = False
 
 
+End Sub
+
+Private Sub UserForm_Terminate()
+    ExtEditFormClosed
 End Sub
 
 Public Function isFormModeless() As Boolean

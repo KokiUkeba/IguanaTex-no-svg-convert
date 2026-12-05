@@ -1,4 +1,4 @@
-# IguanaTex LuaLaTeX edition (1.63.0)
+# IguanaTex LuaLaTeX edition (1.63.1)
 
 IguanaTex 1.62.1（no-svg-convert 版）を `iguanatex改善案.jpg` に沿って作り直した PowerPoint アドインです。
 
@@ -62,6 +62,20 @@ lualatex（PDF） → Ghostscript eps2write -dNoOutputFonts（EPS、文字はア
   - 再生成するときは、その図形自身のフォントを使います。
   - 編集画面で「Ribbon fonts」にチェックを入れると、リボンで選んでいるフォントに切り替わります。
 - 「Apply fonts to selection」を押すと、選択中の図形をリボンのフォントでまとめて再生成します。
+
+## 外部エディタ（Windows）
+
+Main Settings で外部エディタを「Use as default」にすると、New / Edit LaTeX display でコードを外部エディタで開きます。
+
+- 押すたびに別のファイルを作るので、エディタでは新しいタブで開きます。押した後すぐにリボンへ戻るので、エディタを開いたままでも続けて使えます。
+- エディタでファイルを保存すると、そのコードで LaTeX ウィンドウが自動で開きます（旧「Reload modified code」）。生成した後にもう一度保存すると、同じ図形を再生成します。
+- LaTeX ウィンドウの「External Editor」ボタンから開いた場合は、保存するたびにそのウィンドウのコードが更新されます。
+- 保存先（上から順に判定）:
+  1. pptx と同じフォルダの `<pptx名>_iguanatex`
+  2. 名前が `iguanatex` で終わるフォルダが 1 つだけあれば、そのフォルダ
+  3. Main Settings の「Create "<pptx name>_iguanatex" …」がオンなら、`<pptx名>_iguanatex` を作成
+  4. それ以外は temp フォルダ（2 日たったファイルは削除）
+- プロジェクトフォルダのファイル（`slide03_1205_142112.tex` など）は削除しません。OneDrive の自動保存中の pptx でも、同期しているローカルフォルダを探します。
 
 ## 必要なもの
 

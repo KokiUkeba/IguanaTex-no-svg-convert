@@ -23,18 +23,24 @@ Sub NewLatexEquation()
     If IsEmpty(LatexForm.textboxSize.Text) Then
         LatexForm.textboxSize.Text = "20"
     End If
+    SetupNewLatexForm
+
+    ShowLatexForm Nothing, osld.SlideID
+End Sub
+
+' Puts the LaTeX window in "new display" mode
+Public Sub SetupNewLatexForm()
     LatexForm.CheckBoxReset.Visible = False
     LatexForm.Label2.Caption = "Set size:"
-       
+
     LatexForm.ButtonRun.Caption = "Generate"
     LatexForm.ButtonRun.Accelerator = "G"
 
     LatexForm.textboxSize.Enabled = True
-    
-    ShowLatexForm
 End Sub
 
-Private Sub ShowLatexForm()
+' oldshape: display being edited (Nothing for a new display, created on the slide SlideID)
+Private Sub ShowLatexForm(ByVal oldshape As Shape, Optional ByVal SlideID As Long = 0)
     Dim UseExternalEditor As Boolean
     UseExternalEditor = GetITSetting("UseExternalEditor", False)
     If UseExternalEditor Then
@@ -42,10 +48,21 @@ Private Sub ShowLatexForm()
         Dim LatexCode As String
         TempFolder = LatexForm.TextBoxTempFolder.Text
         LatexCode = LatexForm.TextWindow1.Text
-        Load ExternalEditorForm
-        ExternalEditorForm.LaunchExternalEditor TempFolder, LatexCode
-'        LatexForm.Show vbModeless
-'        LatexForm.CmdButtonExternalEditor_Click
+        #If Mac Then
+            Load ExternalEditorForm
+            ExternalEditorForm.LaunchExternalEditor TempFolder, LatexCode
+        #Else
+            ' Open the code in a new tab of the external editor and return at once, so that the
+            ' ribbon stays usable; the code is reloaded automatically when the file is saved.
+            Dim SizeText As String
+            SizeText = LatexForm.textboxSize.Text
+            Unload LatexForm
+            If oldshape Is Nothing Then
+                ExtEditNew TempFolder, LatexCode, SlideID, SizeText
+            Else
+                ExtEditShape TempFolder, LatexCode, oldshape
+            End If
+        #End If
     Else
         LatexForm.Show vbModal
     End If
@@ -113,7 +130,7 @@ Private Function TryProcessShape(oldshape As Shape) As Boolean
             
             LatexText = .item("LATEXADDIN")
             LatexForm.RetrieveOldShapeInfo oldshape, LatexText
-            ShowLatexForm
+            ShowLatexForm oldshape
             TryProcessShape = True
             Exit Function
         ElseIf .item("SOURCE") <> vbNullString Then ' we're dealing with a Texpoint display
@@ -124,7 +141,7 @@ Private Function TryProcessShape(oldshape As Shape) As Boolean
             
             LatexText = GetLatexTextFromTexPointShape(oldshape)
             LatexForm.RetrieveOldShapeInfo oldshape, LatexText
-            ShowLatexForm
+            ShowLatexForm oldshape
             TryProcessShape = True
             Exit Function
         End If
@@ -136,7 +153,7 @@ Private Function TryProcessShape(oldshape As Shape) As Boolean
             ' LatexIt display
             oldshape.Tags.Add "BitmapVector", 0
             LatexForm.RetrieveOldShapeInfo oldshape, LatexText
-            ShowLatexForm
+            ShowLatexForm oldshape
             TryProcessShape = True
             Exit Function
         End If

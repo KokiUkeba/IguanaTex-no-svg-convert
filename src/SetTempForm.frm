@@ -15,6 +15,9 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Option Explicit
 
+' "Create the project folder" check box (added at run time, Windows only)
+Private CheckBoxCreateProjectFolder As Object
+
 Sub ButtonCancelTemp_Click()
     Unload SetTempForm
 End Sub
@@ -112,6 +115,10 @@ Private Sub SaveSettings()
     SetITSetting "Editor", REG_SZ, CStr(res)
     ' Use External Editor by default
     SetITSetting "UseExternalEditor", REG_DWORD, BoolToInt(CheckBoxExternalEditor.value)
+    ' Create the "<pptx name>_iguanatex" project folder for the external editor files
+    If Not CheckBoxCreateProjectFolder Is Nothing Then
+        SetITSetting "CreateProjectFolder", REG_DWORD, BoolToInt(CheckBoxCreateProjectFolder.value)
+    End If
 
     ' Prefix to TeX Executables; if a folder, the user needs to add trailing "/" or "\"
     res = RemoveQuotes(TextBoxTeXExePath.Text)
@@ -186,6 +193,7 @@ Sub ButtonReset_Click()
     AbsPathTextBox.Text = DEFAULT_TEMP_DIR
 
     CheckBoxExternalEditor.value = False
+    If Not CheckBoxCreateProjectFolder Is Nothing Then CheckBoxCreateProjectFolder.value = False
     CheckBoxAltText.value = True
     CheckBoxKeepTempFiles.value = True
 
@@ -308,6 +316,26 @@ Private Sub SetUserFormLayout()
     LabelDLtexstudio.Left = 232: LabelDLtexstudio.Top = y
     CheckBoxExternalEditor.TabIndex = t: t = t + 1
     PlacePathRow y, t, LabelEditor, TextBoxExternalEditor, ButtonEditorPath
+    #If Mac Then
+    #Else
+        ' Where the code opened in the external editor is saved
+        Dim LabelInfo As Object
+        Set LabelInfo = Me.Controls.Add("Forms.Label.1", "LabelExtEditFolder", True)
+        LabelInfo.Caption = "Editor files go to ""<pptx name>_iguanatex"" (or the only ""*iguanatex"" folder) " & _
+                            "next to the .pptx if it exists (kept), else to the temp folder (deleted after 2 days)."
+        LabelInfo.WordWrap = True
+        LabelInfo.ForeColor = RGB(96, 96, 96)
+        LabelInfo.Left = 6: LabelInfo.Top = y - 3
+        LabelInfo.Width = 300: LabelInfo.Height = 26
+        y = y + 24
+        Set CheckBoxCreateProjectFolder = Me.Controls.Add("Forms.CheckBox.1", "CheckBoxCreateProjectFolder", True)
+        CheckBoxCreateProjectFolder.Caption = "Create ""<pptx name>_iguanatex"" when there is no such folder"
+        CheckBoxCreateProjectFolder.Left = 6: CheckBoxCreateProjectFolder.Top = y
+        CheckBoxCreateProjectFolder.Width = 300: CheckBoxCreateProjectFolder.Height = 16
+        CheckBoxCreateProjectFolder.ControlTipText = "Only for a saved presentation; unchecked: the temp folder is used"
+        CheckBoxCreateProjectFolder.TabIndex = t: t = t + 1
+        y = y + 22
+    #End If
 
     ' TeX binaries prefix
     PlacePathRow y, t, LabelTeXExePath, TextBoxTeXExePath, ButtonTeXExePath
@@ -393,6 +421,9 @@ Private Sub ReadSavedSettings()
 
     TextBoxExternalEditor.Text = GetITSetting("Editor", DEFAULT_EDITOR)
     CheckBoxExternalEditor.value = GetITSetting("UseExternalEditor", False)
+    If Not CheckBoxCreateProjectFolder Is Nothing Then
+        CheckBoxCreateProjectFolder.value = GetITSetting("CreateProjectFolder", False)
+    End If
 
     Dim UserProfile As String
     #If Mac Then
@@ -451,7 +482,7 @@ Private Function DWORDSettingsKeys() As Variant
                         "EditorFontSize", _
                         "LatexFormWrap", _
                         "LatexFormHeight", "LatexFormWidth", _
-                        "UseExternalEditor", _
+                        "UseExternalEditor", "CreateProjectFolder", _
                         "TimeOutTime", _
                         "AddAltText", _
                         "KeepTempFiles")
@@ -592,6 +623,7 @@ Public Sub WriteSettingsToFile(FullFilePath As String)
         xmlContent = xmlContent & MakeXMLString("LaTeXiT", DEFAULT_LATEXIT_METADATA_COMMAND)
         xmlContent = xmlContent & MakeXMLString("AbsOrRel", 1)
         xmlContent = xmlContent & MakeXMLString("UseExternalEditor", 0)
+        xmlContent = xmlContent & MakeXMLString("CreateProjectFolder", 0)
         xmlContent = xmlContent & MakeXMLString("AddAltText", 1)
         xmlContent = xmlContent & MakeXMLString("KeepTempFiles", 1)
         ' Ribbon fonts

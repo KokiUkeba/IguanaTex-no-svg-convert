@@ -1,3 +1,14 @@
+New in IguanaTex 1.63.1 LuaLaTeX edition (December 5, 2026)
+- External editor (Windows): no more "Generate / Reload modified code" dialog. Each New/Edit LaTeX display opens its code
+  in a new file (ext_IguanaTex_tmp_MMDD_hhmmss.tex, so a new editor tab) and returns at once, so the ribbon stays usable
+  while the editor is open. Saving the file opens the LaTeX window with the saved code (former "Reload"); saving again
+  after generating regenerates that display. From the LaTeX window, the External Editor button updates its code on save.
+  Files of earlier edits older than 2 days are deleted. (Mac keeps the former dialog.)
+- External editor project folder: if the folder of the presentation contains "<pptx name>_iguanatex" (or exactly one
+  "*iguanatex" folder), the code is saved there as slideNN_MMDD_hhmmss.tex and never deleted. Otherwise, with the Main
+  Settings option "Create <pptx name>_iguanatex" (CreateProjectFolder) that folder is created; without it, the temp folder is used.
+  Presentations on OneDrive/SharePoint (AutoSave URLs) are mapped to their local synchronized folder. Explained in Main Settings.
+
 New in IguanaTex 1.63.0 LuaLaTeX edition (December 4, 2026) - fork of 1.62.1 (no-svg-convert)
 - LuaLaTeX only: removed the engine selector and all pdflatex/xelatex/platex/tex2img/latexmk/Tectonic code paths.
 - Shape output only: removed Picture (PNG/EMF) output, DPI, transparency, Convert to Shape/Picture and Insert vector graphics file.
