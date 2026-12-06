@@ -228,6 +228,16 @@ Private Function CountTex(ByVal Folder As String) As Long
     Loop
 End Function
 
+' "SlideID:ShapeID" of a display (as ProjectLink's ShapeKey)
+Private Function TestKey(ByVal s As Shape) As String
+    Dim p As Object
+    Set p = s.Parent
+    Do While TypeName(p) <> "Slide"
+        Set p = p.Parent
+    Loop
+    TestKey = p.SlideID & ":" & s.Id
+End Function
+
 Public Function TestLink() As String
     Dim r As String, Dir0 As String, Folder As String, sh As Shape, sh2 As Shape, id1 As String, p As String, code As String
     Dim fs As Object
@@ -255,8 +265,7 @@ Public Function TestLink() As String
     WriteToFile Folder, "slide01_eq01", ".tex", ComposeLinkedText(id1, DEFAULT_LATEX_CODE_PRE & "$a+b=c$" & DEFAULT_LATEX_CODE_POST)
     SyncProjectFolder ActivePresentation, False
     Set sh = FindDisplayByLinkID(ActivePresentation, id1)
-    r = r & Check("L2 file changed -> regenerated", Not sh Is Nothing And InStr(sh.Tags("LATEXADDIN"), "$a+b=c$") > 0 _
-        And sh.Tags("IGUANATEXSYNC") = CodeHash(sh.Tags("LATEXADDIN")), LinkDesc(sh))
+    r = r & Check("L2 file changed outside, Yes -> regenerated", Not sh Is Nothing And InStr(sh.Tags("LATEXADDIN"), "$a+b=c$") > 0, LinkDesc(sh))
 
     ' L3 display changed in PowerPoint (LaTeX window) -> file rewritten
     sh.Select
@@ -287,14 +296,13 @@ Public Function TestLink() As String
     LinkTestAnswer = vbNo
     SyncProjectFolder ActivePresentation, False
     LinkTestAnswer = vbYes
-    r = r & Check("L6 conflict, No -> display wins", FileHas(p, "$ppt2$") And Not FileHas(p, "$file2$") _
-        And sh.Tags("IGUANATEXSYNC") = CodeHash(sh.Tags("LATEXADDIN")), LinkDesc(sh))
+    r = r & Check("L6 conflict, No -> display wins", FileHas(p, "$ppt2$") And Not FileHas(p, "$file2$"), LinkDesc(sh))
 
-    ' L7 Edit / Regenerate use the file when only the file changed
+    ' L7 Edit / Regenerate after a change outside PowerPoint: asked (Yes = use the file)
     WriteToFile Folder, "slide01_eq01", ".tex", ComposeLinkedText(id1, DEFAULT_LATEX_CODE_PRE & "$edited$" & DEFAULT_LATEX_CODE_POST)
     code = ""
     ResolveCodeForShape sh, sh.Tags("LATEXADDIN"), code
-    r = r & Check("L7 edit uses the changed file", InStr(code, "$edited$") > 0)
+    r = r & Check("L7 file changed outside, Yes -> edit uses it", InStr(code, "$edited$") > 0)
 
     ' L8 renamed file -> found by its ID
     fs.MoveFile p, Folder & "renamed.tex"
@@ -335,6 +343,176 @@ Public Function TestLink() As String
     n1 = sh2.Name
     SyncProjectFolder ActivePresentation, False
     r = r & Check("L12 in sync -> nothing regenerated", FindDisplayByLinkID(ActivePresentation, sh2.Tags("IGUANATEXID")).Name = n1)
+
+    ' L13 ID line removed from the file (and code changed) -> the file stays linked, ID line written again
+    Dim id2 As String, nTex As Long
+    id2 = sh2.Tags("IGUANATEXID")
+    nTex = CountTex(Folder)
+    WriteToFile Folder, "free", ".tex", DEFAULT_LATEX_CODE_PRE & "$\sqrt{3}$" & DEFAULT_LATEX_CODE_POST
+    SyncProjectFolder ActivePresentation, False
+    Set sh2 = FindDisplayByLinkID(ActivePresentation, id2)
+    r = r & Check("L13 ID line removed -> same file kept", Not sh2 Is Nothing And CountTex(Folder) = nTex _
+        And sh2.Tags("IGUANATEXFILE") = "free.tex" And LinkIDInText(ReadAll(Folder & "free.tex")) = id2 _
+        And InStr(sh2.Tags("LATEXADDIN"), "\sqrt{3}") > 0, LinkDesc(sh2))
+
+    ' L14 file copied in Explorer (same ID) and generated from -> the copy is linked, with a new ID
+    fs.CopyFile Folder & "free.tex", Folder & "free_copy.tex"
+    nTex = CountTex(Folder)
+    ActiveWindow.Selection.Unselect
+    Load LatexForm
+    LatexForm.TextWindow1.Text = PrepareLinkFromFile(Folder & "free_copy.tex")
+    LatexForm.textboxSize.Text = "20"
+    LatexForm.ButtonRun.Caption = "Generate"
+    LatexForm.ButtonRun_Click
+    Dim sh3 As Shape, id3 As String
+    Set sh3 = ActiveWindow.Selection.ShapeRange(1)
+    id3 = sh3.Tags("IGUANATEXID")
+    r = r & Check("L14 copied file linked with a new ID", sh3.Tags("IGUANATEXFILE") = "free_copy.tex" _
+        And id3 <> "" And id3 <> id2 And LinkIDInText(ReadAll(Folder & "free_copy.tex")) = id3 _
+        And LinkIDInText(ReadAll(Folder & "free.tex")) = id2 And CountTex(Folder) = nTex, LinkDesc(sh3))
+
+    ' L15 new IDs are GUIDs (32 hex digits)
+    Dim okHex As Boolean, k As Long
+    okHex = (Len(id3) = 32)
+    For k = 1 To Len(id3)
+        If InStr("0123456789abcdef", Mid$(id3, k, 1)) = 0 Then okHex = False
+    Next k
+    r = r & Check("L15 new ID is a GUID", okHex, id3)
+
+    ' L16 Save As another name, answer No: "linktest_iguanatex" is not shared, not copied, not asked again
+    Dim f As String
+    ActivePresentation.SaveAs Dir0 & "linktest_v2.pptx"
+    LinkTestAnswer = vbNo
+    f = ProjectTexFolderFor(ActivePresentation, False)
+    LinkTestAnswer = vbYes
+    r = r & Check("L16 Save As, No -> folder not shared", f = "" And Not fs.FolderExists(Dir0 & "linktest_v2_iguanatex") _
+        And ProjectTexFolderFor(ActivePresentation, False) = "", "[" & f & "]")
+    ActivePresentation.SaveAs Dir0 & "linktest.pptx"
+    r = r & Check("L16b own folder found again", ProjectTexFolderFor(ActivePresentation, False) = Folder)
+
+    ' L17 Save As another name, answer Yes: the folder is copied for the copy
+    ActivePresentation.SaveAs Dir0 & "linktest_v3.pptx"
+    f = ProjectTexFolderFor(ActivePresentation, False)
+    r = r & Check("L17 Save As, Yes -> folder copied", f = Dir0 & "linktest_v3_iguanatex\" And fs.FolderExists(Folder) _
+        And CountTex(f) = CountTex(Folder) And CountTex(f) > 0, "[" & f & "]")
+    SyncProjectFolder ActivePresentation, False
+    r = r & Check("L17b copy stays linked in its folder", FileHas(f & "free.tex", "\sqrt{3}") _
+        And LinkIDInText(ReadAll(f & "free.tex")) = id2 And Not FindDisplayByLinkID(ActivePresentation, id2) Is Nothing)
+
+    ' L18 renamed presentation (old file gone): the folder is renamed with it
+    ActivePresentation.SaveAs Dir0 & "renamed.pptx"
+    Kill Dir0 & "linktest_v3.pptx"
+    f = ProjectTexFolderFor(ActivePresentation, False)
+    r = r & Check("L18 rename -> folder renamed", f = Dir0 & "renamed_iguanatex\" And fs.FolderExists(f) _
+        And Not fs.FolderExists(Dir0 & "linktest_v3_iguanatex") And LinkIDInText(ReadAll(f & "free.tex")) = id2, "[" & f & "]")
+
+    ' Back to linktest.pptx (used by the open-sync test), whose folder still exists; drop the extra files
+    ActivePresentation.SaveAs Dir0 & "linktest.pptx"
+    Kill Dir0 & "renamed.pptx"
+    Kill Dir0 & "linktest_v2.pptx"
+    fs.DeleteFolder Dir0 & "renamed_iguanatex", True
+    r = r & Check("L18b own folder found again", ProjectTexFolderFor(ActivePresentation, False) = Folder)
+
+    ' L19 copy placed before its original (sent to back: first in shape order) -> the original keeps
+    ' its ID and file, at Edit and at sync; the copy gets its own
+    Dim dup As Shape
+    Set dup = sh3.Duplicate(1)
+    dup.ZOrder msoSendToBack
+    p2 = EnsureLinkForEdit(sh3, sh3.Tags("LATEXADDIN"))
+    r = r & Check("L19 edit of the original keeps its file", p2 = Folder & "free_copy.tex" And sh3.Tags("IGUANATEXID") = id3, LinkDesc(sh3))
+    SyncProjectFolder ActivePresentation, False
+    r = r & Check("L19b sync: the copy gets its own ID/file", sh3.Tags("IGUANATEXID") = id3 _
+        And sh3.Tags("IGUANATEXFILE") = "free_copy.tex" And dup.Tags("IGUANATEXID") <> id3 _
+        And dup.Tags("IGUANATEXID") <> "" And dup.Tags("IGUANATEXFILE") <> "free_copy.tex", _
+        "orig " & LinkDesc(sh3) & " / copy " & LinkDesc(dup))
+    r = r & Check("L19c owner tags", sh3.Tags("IGUANATEXOWNER") = TestKey(sh3) And dup.Tags("IGUANATEXOWNER") = TestKey(dup), _
+        sh3.Tags("IGUANATEXOWNER") & " / " & dup.Tags("IGUANATEXOWNER"))
+
+    ' L20 regenerate a display inside a group: both members still own their ID
+    Dim grp As Shape, iddup As String, m As Shape, okOwn As Boolean
+    iddup = dup.Tags("IGUANATEXID")
+    Set grp = ActivePresentation.Slides(1).Shapes.Range(Array(sh3.Name, dup.Name)).Group
+    For Each m In grp.GroupItems
+        If m.Tags("IGUANATEXID") = id3 Then m.Select
+    Next m
+    Load LatexForm
+    LatexForm.RetrieveOldShapeInfo ActiveWindow.Selection.ChildShapeRange(1), DEFAULT_LATEX_CODE_PRE & "$grouped$" & DEFAULT_LATEX_CODE_POST
+    LatexForm.ButtonRun_Click
+    Set sh3 = FindDisplayByLinkID(ActivePresentation, id3)
+    Set dup = FindDisplayByLinkID(ActivePresentation, iddup)
+    okOwn = Not sh3 Is Nothing And Not dup Is Nothing
+    If okOwn Then okOwn = sh3.Tags("IGUANATEXOWNER") = TestKey(sh3) And dup.Tags("IGUANATEXOWNER") = TestKey(dup) _
+        And FileHas(Folder & "free_copy.tex", "$grouped$")
+    r = r & Check("L20 regenerated in a group -> owners kept", okOwn)
+    If Not sh3 Is Nothing Then r = r & "   " & LinkDesc(sh3) & " key=" & TestKey(sh3) & " owner=" & sh3.Tags("IGUANATEXOWNER") & vbLf
+    If Not dup Is Nothing Then r = r & "   " & LinkDesc(dup) & " key=" & TestKey(dup) & " owner=" & dup.Tags("IGUANATEXOWNER") & vbLf
+
+    ' L21 Ctrl+Z after an edit (the display gets its former code back, the file keeps the new one):
+    ' PowerPoint is the source -> the file follows, nothing is asked (answer Yes would take the file)
+    Dim before As String
+    Set sh2 = FindDisplayByLinkID(ActivePresentation, id2)
+    before = sh2.Tags("LATEXADDIN")
+    sh2.Select
+    Load LatexForm
+    LatexForm.RetrieveOldShapeInfo sh2, DEFAULT_LATEX_CODE_PRE & "$v2$" & DEFAULT_LATEX_CODE_POST
+    LatexForm.ButtonRun_Click
+    Set sh2 = FindDisplayByLinkID(ActivePresentation, id2)
+    r = r & Check("L21 edit writes the file", FileHas(Folder & "free.tex", "$v2$"), LinkDesc(sh2))
+    sh2.Tags.Add "LATEXADDIN", before ' as Ctrl+Z does
+    LinkTestAnswer = vbYes
+    code = ""
+    ResolveCodeForShape sh2, sh2.Tags("LATEXADDIN"), code
+    r = r & Check("L21b after Ctrl+Z, Edit uses the display's code", code = before)
+    SyncProjectFolder ActivePresentation, False
+    Set sh2 = FindDisplayByLinkID(ActivePresentation, id2)
+    r = r & Check("L21c after Ctrl+Z, sync writes the file", sh2.Tags("LATEXADDIN") = before _
+        And Not FileHas(Folder & "free.tex", "$v2$") And FileHas(Folder & "free.tex", "\sqrt{3}"), LinkDesc(sh2))
+
+    ' L22 saving writes the code of PowerPoint to the files
+    Set TestEvents = New AppEventHandler
+    Set TestEvents.App = Application
+    sh2.Tags.Add "LATEXADDIN", DEFAULT_LATEX_CODE_PRE & "$saved$" & DEFAULT_LATEX_CODE_POST
+    ActivePresentation.Save
+    r = r & Check("L22 save writes the file", FileHas(Folder & "free.tex", "$saved$"))
+
+    ' L23 a file changed outside PowerPoint is not overwritten by saving
+    WriteToFile Folder, "free", ".tex", ComposeLinkedText(id2, DEFAULT_LATEX_CODE_PRE & "$outside$" & DEFAULT_LATEX_CODE_POST)
+    sh2.Tags.Add "LATEXADDIN", DEFAULT_LATEX_CODE_PRE & "$ppt3$" & DEFAULT_LATEX_CODE_POST
+    ActivePresentation.Save
+    r = r & Check("L23 save keeps a file changed outside", FileHas(Folder & "free.tex", "$outside$"))
+    LinkTestAnswer = vbNo
+    SyncProjectFolder ActivePresentation, False
+    LinkTestAnswer = vbYes
+    r = r & Check("L23b sync, No -> overwritten with PowerPoint's code", FileHas(Folder & "free.tex", "$ppt3$"))
+    r = r & Check("L24 state kept out of git", fs.FileExists(Folder & ".iguanatex\written.tsv") _
+        And FileHas(Folder & ".iguanatex\.gitignore", "*"))
+
+    ' L25 clean up: files no display uses go to _unused (display deleted, copy made in Explorer);
+    ' kept: files of displays (also on the slide master), files without an ID line
+    Dim ms As Shape, mcode As String, v As Shape, okUsed As Boolean
+    mcode = DEFAULT_LATEX_CODE_PRE & "$master$" & DEFAULT_LATEX_CODE_POST
+    WriteToFile Folder, "orphan", ".tex", ComposeLinkedText("0123orphan", DEFAULT_LATEX_CODE_PRE & "$gone$" & DEFAULT_LATEX_CODE_POST)
+    fs.CopyFile Folder & "free.tex", Folder & "free_dup.tex"
+    WriteToFile Folder, "keep", ".tex", DEFAULT_LATEX_CODE_PRE & "$mine$" & DEFAULT_LATEX_CODE_POST
+    Set ms = ActivePresentation.SlideMaster.Shapes.AddShape(1, 10, 10, 20, 20)
+    ms.Tags.Add "IGUANATEXID", "masterid0001"
+    ms.Tags.Add "IGUANATEXFILE", "master.tex"
+    ms.Tags.Add "LATEXADDIN", mcode
+    WriteToFile Folder, "master", ".tex", ComposeLinkedText("masterid0001", mcode)
+    LinkTestAnswer = vbYes
+    CleanUpProjectFolder ActivePresentation
+    okUsed = True
+    For Each v In ActivePresentation.Slides(1).Shapes
+        If v.Tags("IGUANATEXFILE") <> "" Then
+            If Not fs.FileExists(Folder & v.Tags("IGUANATEXFILE")) Then okUsed = False
+        End If
+    Next v
+    r = r & Check("L25 unused files moved", fs.FileExists(Folder & "_unused\orphan.tex") And fs.FileExists(Folder & "_unused\free_dup.tex") _
+        And Not fs.FileExists(Folder & "orphan.tex") And Not fs.FileExists(Folder & "free_dup.tex"))
+    r = r & Check("L25b used and ID-less files kept", okUsed And fs.FileExists(Folder & "free.tex") And fs.FileExists(Folder & "keep.tex") _
+        And fs.FileExists(Folder & "master.tex"))
+    ms.Delete
+    fs.DeleteFile Folder & "master.tex"
 
     LinkTestAnswer = 0
     ActivePresentation.Save

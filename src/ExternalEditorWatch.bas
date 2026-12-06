@@ -8,7 +8,7 @@ Attribute VB_Name = "ExternalEditorWatch"
 ' display. When the external editor is launched from the LaTeX window itself, saving updates the
 ' code in that window.
 '
-' The files go to the project folder "<presentation>_iguanatex" (or the only "*iguanatex" folder) next
+' The files go to the project folder "<presentation>_iguanatex" (only that name) next
 ' to the presentation when there is one (or it is created, if the CreateProjectFolder setting is on),
 ' and are kept; otherwise to the temp folder, where files of earlier edits are deleted after 2 days.
 ' In the project folder each display has one linked file (see ProjectLink): Edit opens that file
@@ -23,6 +23,9 @@ Public ExtEditGeneratedShape As Shape
 #If Mac Then
 
 Public Sub ExtEditFormClosed()
+End Sub
+
+Public Sub ExtEditStopWatching()
 End Sub
 
 #Else
@@ -44,7 +47,6 @@ Private Const KIND_EDIT As Long = 1  ' existing display
 Private Const KIND_FORM As Long = 2  ' launched from the open LaTeX window: update its code
 
 Private Const PROJECT_FOLDER_SUFFIX As String = "_iguanatex" ' "<presentation name>_iguanatex"
-Private Const PROJECT_FOLDER_MARK As String = "iguanatex"    ' any folder named "*iguanatex"
 
 Private Const POLL_MS As Long = 500
 Private Const SESSION_LIFETIME As Double = 2  ' days; a watched file is dropped after that
@@ -250,12 +252,41 @@ Private Function IsWatched(ByVal FilePath As String) As Boolean
     IsWatched = FindSession(FilePath) >= 0
 End Function
 
+' The file is open in the external editor for an edit (ProjectLink: not cleaned up)
+Public Function ExtEditIsWatched(ByVal FilePath As String) As Boolean
+    ExtEditIsWatched = IsWatched(FilePath)
+End Function
+
 ' --- Timer -----------------------------------------------------------------------------------
 
 Private Sub EnsureTimer()
     If mTimerId = 0 Then
         mTimerId = SetTimer(0, 0, POLL_MS, AddressOf WatchTimerProc)
     End If
+End Sub
+
+' The project folder was renamed (ProjectLink): the watched files moved with it
+Public Sub ExtEditFolderRenamed(ByVal OldFolder As String, ByVal NewFolder As String)
+    Dim i As Long
+    For i = 0 To mCount - 1
+        If StrComp(Left$(mSessions(i).FilePath, Len(OldFolder)), OldFolder, vbTextCompare) = 0 Then
+            mSessions(i).FilePath = NewFolder & Mid$(mSessions(i).FilePath, Len(OldFolder) + 1)
+            mSessions(i).Stamp = FileStamp(mSessions(i).FilePath)
+            mSessions(i).PendingStamp = vbNullString
+        End If
+    Next i
+    If StrComp(Left$(mShownPath, Len(OldFolder)), OldFolder, vbTextCompare) = 0 And mShownPath <> vbNullString Then
+        mShownPath = NewFolder & Mid$(mShownPath, Len(OldFolder) + 1)
+    End If
+End Sub
+
+' When the add-in is unloaded: stop watching (no timer may call back into its unloaded code)
+Public Sub ExtEditStopWatching()
+    On Error Resume Next
+    StopTimer
+    Erase mSessions
+    mCount = 0
+    mShownPath = vbNullString
 End Sub
 
 Private Sub StopTimer()
@@ -414,7 +445,8 @@ End Function
 
 ' Project folder for the code of the active presentation (with a trailing separator), or ""
 '   1) "<presentation name>_iguanatex" in the folder of the presentation
-'   2) otherwise the only folder named "*iguanatex" there
+'   2) otherwise, after a rename / Save As of the presentation, the folder it used before, renamed
+'      or copied to "<presentation name>_iguanatex" if the user agrees
 '   3) otherwise, if the "CreateProjectFolder" setting is on, a new "<presentation name>_iguanatex"
 Public Function ProjectTexFolder() As String
     ProjectTexFolder = ProjectTexFolderFor(ActivePresentation, True)
@@ -436,26 +468,29 @@ Public Function ProjectTexFolderFor(ByVal Pres As Presentation, ByVal AllowCreat
     Dim fs As New FileSystemObject
     If Not fs.FolderExists(PresPath) Then Exit Function
 
-    Dim OwnFolder As String
-    OwnFolder = PresPath & fs.GetBaseName(Pres.Name) & PROJECT_FOLDER_SUFFIX
+    Dim OwnName As String, OwnFolder As String
+    OwnName = fs.GetBaseName(Pres.Name) & PROJECT_FOLDER_SUFFIX
+    OwnFolder = PresPath & OwnName
     If fs.FolderExists(OwnFolder) Then
+        RecordProjectFolder Pres, OwnName
         ProjectTexFolderFor = OwnFolder & PathSep
         Exit Function
     End If
 
-    Dim sf As Object
-    Dim Found As String
-    Dim n As Long
-    For Each sf In fs.GetFolder(PresPath).SubFolders
-        If LCase$(Right$(sf.Name, Len(PROJECT_FOLDER_MARK))) = PROJECT_FOLDER_MARK Then
-            Found = sf.Name
-            n = n + 1
-        End If
-    Next sf
-    If n = 1 Then
-        ProjectTexFolderFor = PresPath & Found & PathSep
-    ElseIf AllowCreate And GetITSetting("CreateProjectFolder", False) Then
+    ' Only the folder named after this presentation: another "*_iguanatex" folder belongs to another
+    ' presentation (e.g. the original of a copy made with Save As) and must not be shared. When this
+    ' presentation was renamed or saved under another name, the folder it used before is renamed
+    ' or copied, after asking (see ProjectLink).
+    Dim TakenOver As String
+    TakenOver = TakeOverRecordedFolder(Pres, PresPath, OwnName)
+    If TakenOver <> vbNullString Then
+        ProjectTexFolderFor = TakenOver
+        Exit Function
+    End If
+
+    If AllowCreate And GetITSetting("CreateProjectFolder", False) Then
         fs.CreateFolder OwnFolder
+        RecordProjectFolder Pres, OwnName
         ProjectTexFolderFor = OwnFolder & PathSep
     End If
     Exit Function

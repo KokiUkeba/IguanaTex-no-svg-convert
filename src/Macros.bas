@@ -129,7 +129,7 @@ Private Function TryProcessShape(oldshape As Shape) As Boolean
             For j = 1 To .count
                 Debug.Print .Name(j) & vbTab & .value(j)
             Next j
-            ' Code of its linked .tex file when only the file changed (asks if both changed)
+            ' Code of the display, or of its .tex file if the user chooses it after a change outside PowerPoint
             TryProcessShape = True
             If Not ResolveCodeForShape(oldshape, .item("LATEXADDIN"), LatexText) Then Exit Function
             Load LatexForm
@@ -364,7 +364,7 @@ Sub RegenerateOneDisplay(vSh As Shape)
             DoneProcessingShape = True
             RegenerateForm.LabelShapeNumber.Caption = RegenerateForm.LabelShapeNumber.Caption + 1
             DoEvents
-            ' Code of its linked .tex file when only the file changed (asks if both changed)
+            ' Code of the display, or of its .tex file if the user chooses it after a change outside PowerPoint
             If Not ResolveCodeForShape(vSh, .item("LATEXADDIN"), LatexText) Then Exit Sub
             Load LatexForm
             LatexForm.RetrieveOldShapeInfo vSh, LatexText
@@ -687,6 +687,10 @@ Public Sub InitializeAddin()
 End Sub
 
 Private Sub Auto_Close()
+    ' Timers first: a callback into the unloaded add-in would crash PowerPoint
+    On Error Resume Next
+    StopLinkTimers
+    ExtEditStopWatching
     LatexForm.UnInitializeApp
 End Sub
 
@@ -760,6 +764,11 @@ End Sub
 Public Sub RibbonSyncProjectFolder(control As IRibbonControl)
     If Application.Presentations.count = 0 Then Exit Sub
     SyncProjectFolder ActivePresentation, True
+End Sub
+
+Public Sub RibbonCleanUpProjectFolder(control As IRibbonControl)
+    If Application.Presentations.count = 0 Then Exit Sub
+    CleanUpProjectFolder ActivePresentation
 End Sub
 
 Public Sub RibbonAbout(control As IRibbonControl)

@@ -17,6 +17,11 @@ Private Sub App_PresentationOpen(ByVal Pres As Presentation)
     QueueOpenSync Pres
 End Sub
 
+' PowerPoint is the source of the code: the .tex files get it when the presentation is saved
+Private Sub App_PresentationBeforeSave(ByVal Pres As Presentation, Cancel As Boolean)
+    ExportOnSave Pres
+End Sub
+
 Private Sub App_WindowBeforeDoubleClick(ByVal Sel As Selection, ByRef Cancel As Boolean)
     If (TryEditLatexEquation()) Then
         Cancel = True

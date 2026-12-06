@@ -10,7 +10,9 @@
 					<button id="btnRegenerate" label="Regenerate selection" imageMso="FileStartWorkflow" size="large" onAction="RibbonRegenerateSelection"
 						screentip="Regenerate selection" supertip="Regenerate the selected displays, or all displays on the selected slides, optionally changing size, color or fonts." />
 					<button id="btnSyncFolder" label="Sync with .tex folder" imageMso="FileCheckIn" size="large" onAction="RibbonSyncProjectFolder"
-						screentip="Sync with .tex folder" supertip="Displays are linked to .tex files in the project folder (&quot;&lt;presentation&gt;_iguanatex&quot;). Regenerate the displays whose file was changed, and update the files of the displays changed in PowerPoint. Also done when the presentation is opened." />
+						screentip="Sync with .tex folder" supertip="Displays are linked to .tex files in the project folder (&quot;&lt;presentation&gt;_iguanatex&quot;). The code of PowerPoint is written to the files (also when the presentation is saved). Files changed outside PowerPoint: regenerate their displays from them, or overwrite them. Also done when the presentation is opened." />
+					<button id="btnCleanUpFolder" label="Clean up .tex folder" imageMso="Delete" size="large" onAction="RibbonCleanUpProjectFolder"
+						screentip="Clean up .tex folder" supertip="Moves the .tex files of the project folder that no display of the presentation uses (displays deleted, files copied in Explorer) to its &quot;_unused&quot; folder, after asking. Files without an IguanaTeX ID line are left as they are." />
 				</group>
 				<group id="IguanaTexLuaGroupFonts" label="Fonts">
 					<gallery id="galFontMain" tag="Main" getLabel="RibbonFont_GetLabel" showImage="false" columns="1" itemWidth="300" itemHeight="30" showItemLabel="false"

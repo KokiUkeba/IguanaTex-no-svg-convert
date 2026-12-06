@@ -1,3 +1,32 @@
+New in IguanaTex 1.65.0 LuaLaTeX edition (December 6, 2026)
+- Linked .tex files (Windows): PowerPoint is now the source of the code. The code of a display is in the display, as
+  in IguanaTeX; its .tex file is a copy written by the add-in when the display is generated or edited, when the
+  presentation is saved, and at sync. Ctrl+Z on a display now reaches its file (at the next save or sync) instead of
+  being undone by it.
+- Files changed outside PowerPoint (editor, git) are never overwritten without asking: the sync (on opening and with
+  "Sync with .tex folder") offers to regenerate the displays from them, overwrite them or leave them; Edit asks which
+  code to use; saving leaves them as they are. They are told by the hash of the code the add-in last wrote, kept in
+  "<folder>\.iguanatex\written.tsv" (outside the presentation, so not undone by Ctrl+Z; ignored by git). Displays
+  linked by 1.64.0 use their IGUANATEXSYNC tag until then.
+- Project folder: only "<pptx name>_iguanatex" (the "only *iguanatex folder" rule is removed, so a copy made with
+  Save As no longer shares the folder of its original). The presentation remembers its folder: after renaming the
+  .pptx you are asked to rename the folder, after Save As to copy it (No is remembered).
+- Copied displays: the original is told from its copies by the IGUANATEXOWNER tag ("SlideID:ShapeID"), not by slide
+  order, so a copy pasted on an earlier slide no longer takes the original's file. The copy gets its own ID and file
+  at the next Edit, save or sync.
+- New ribbon button "Clean up .tex folder": moves the .tex files that no display of the presentation uses (displays
+  deleted, files copied in Explorer, new displays never generated) to the "_unused" folder of the project folder,
+  after asking. Displays are looked for on slides, notes pages and masters; files without an ID line and files open
+  in the external editor are not moved.
+- New IDs are GUIDs (32 hex digits); older IDs stay valid.
+- A file whose ID line was removed stays linked (the line is written again) instead of a new file being made at each
+  save of the editor.
+- "Read from file" on a .tex file copied in Explorer (same ID as its original) links that copy, with a new ID.
+- A missing file is written again at the next Edit, save or sync.
+- The .tex files of the project folder are listed with FileSystemObject (names with non-ANSI characters were missed).
+- The sync no longer rewrites unchanged tags (the presentation is not marked as modified for nothing).
+- The timers are stopped when the add-in is unloaded (a timer firing after unloading could crash PowerPoint).
+
 New in IguanaTex 1.64.0 LuaLaTeX edition (December 5, 2026)
 - .tex files of the project folder ("<pptx name>_iguanatex") are linked to their displays (Windows). The code of a
   linked display lives in its .tex file and can be edited without PowerPoint (git friendly); size, color and fonts stay

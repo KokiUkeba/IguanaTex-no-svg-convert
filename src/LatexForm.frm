@@ -608,6 +608,9 @@ Sub ButtonRun_Click()
         NewShape.Title = "IguanaTex Shape Display"
     End If
 
+    ' Its key may have changed when it was regrouped: the link follows it
+    RefreshLinkOwner NewShape
+
     ' Select the new shape
     NewShape.Select
     ' Let an external edit of this code follow the new display

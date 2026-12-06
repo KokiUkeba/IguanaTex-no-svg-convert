@@ -321,7 +321,7 @@ Private Sub SetUserFormLayout()
         ' Where the code opened in the external editor is saved
         Dim LabelInfo As Object
         Set LabelInfo = Me.Controls.Add("Forms.Label.1", "LabelExtEditFolder", True)
-        LabelInfo.Caption = "Editor files go to ""<pptx name>_iguanatex"" (or the only ""*iguanatex"" folder) " & _
+        LabelInfo.Caption = "Editor files go to ""<pptx name>_iguanatex"" " & _
                             "next to the .pptx if it exists (kept), else to the temp folder (deleted after 2 days)."
         LabelInfo.WordWrap = True
         LabelInfo.ForeColor = RGB(96, 96, 96)
