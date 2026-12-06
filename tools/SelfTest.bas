@@ -588,6 +588,25 @@ Public Function TestRibbon() As String
     Set sh2 = ActiveWindow.Selection.ShapeRange(1)
     r = r & Check("R5 color off regenerates", Not CBool(sh2.Tags("CHOOSECOLOR")), sh2.Tags("CHOOSECOLOR"))
 
+    ' R10 a group of displays: shown and regenerated (not the new-display setting)
+    Dim g1 As Shape, g2 As Shape, grp As Shape, gi As Shape, n24 As Long
+    Set g1 = GenerateNew("$p$")
+    Set g2 = GenerateNew("$q$")
+    Set grp = ActiveWindow.View.Slide.Shapes.Range(Array(g1.Name, g2.Name)).Group
+    grp.Select
+    r = r & Check("R10 group shows its displays", DisplaySizeText() = "20", DisplaySizeText())
+    SetDisplaySize "24"
+    For Each gi In ActiveWindow.View.Slide.Shapes
+        If gi.Type = msoGroup Then
+            Dim k2 As Long
+            For k2 = 1 To gi.GroupItems.count
+                If gi.GroupItems(k2).Tags("IGUANATEXSIZE") = "24" Then n24 = n24 + 1
+            Next k2
+        End If
+    Next gi
+    r = r & Check("R11 group regenerated", n24 = 2 And CLng(GetITSetting("PointSize", 0)) = 24, n24 & " displays at 24")
+    SetITSetting "PointSize", REG_DWORD, 24
+
     ' R6 templates: save, replace by name, menu, delete
     n0 = TemplateCount()
     SaveTemplate "zz test <&>", "code1", 2
@@ -663,6 +682,20 @@ Public Function TestExtEditPres() As String
 
     B.Saved = msoTrue
     B.Close
+
+    ' X4 "From .tex file..." with the external editor: the chosen file is opened, no new file made
+    Dim nBefore As Long, ue As Variant, pf As String
+    pf = Folder & "chosen.tex"
+    WriteToFile Folder, "chosen", ".tex", DEFAULT_LATEX_CODE_PRE & "$y$" & DEFAULT_LATEX_CODE_POST
+    nBefore = CountTex(Folder)
+    ue = GetITSetting("UseExternalEditor", False)
+    SetITSetting "UseExternalEditor", REG_DWORD, 1
+    A.Windows(1).Activate
+    ActiveWindow.View.GotoSlide 1
+    NewLatexEquationWith vbNullString, -1, pf
+    SetITSetting "UseExternalEditor", REG_DWORD, BoolToInt(CBool(ue))
+    r = r & Check("X4 from file + external editor opens that file", ExtEditIsWatched(pf) And CountTex(Folder) = nBefore, _
+                  CountTex(Folder) & " files (" & nBefore & " before)")
     SetITSetting "Editor", REG_SZ, ed
     TestExtEditPres = r
 End Function

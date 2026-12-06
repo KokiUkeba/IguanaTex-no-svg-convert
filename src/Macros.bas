@@ -76,11 +76,13 @@ Private Sub ShowLatexForm(ByVal oldshape As Shape, Optional ByVal SlideID As Lon
         #Else
             ' Open the code in a new tab of the external editor and return at once, so that the
             ' ribbon stays usable; the code is reloaded automatically when the file is saved.
-            Dim SizeText As String
+            Dim SizeText As String, FromID As String, FromFile As String
             SizeText = LatexForm.textboxSize.Text
+            ' "From .tex file...": the editor opens that file (unloading the window clears the pending link)
+            If Not GetPendingLink(FromID, FromFile) Then FromID = vbNullString: FromFile = vbNullString
             Unload LatexForm
             If oldshape Is Nothing Then
-                ExtEditNew TempFolder, LatexCode, SlideID, SizeText
+                ExtEditNew TempFolder, LatexCode, SlideID, SizeText, FromFile, FromID
             Else
                 ExtEditShape TempFolder, LatexCode, oldshape
             End If

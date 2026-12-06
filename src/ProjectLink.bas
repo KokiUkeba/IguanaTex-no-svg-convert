@@ -210,6 +210,9 @@ End Function
 Public Sub SetPendingLink(ByVal LinkID As String, ByVal FilePath As String)
 End Sub
 
+Public Function GetPendingLink(ByRef LinkID As String, ByRef FilePath As String) As Boolean
+End Function
+
 Public Function PrepareLinkFromFile(ByVal FilePath As String) As String
     PrepareLinkFromFile = StripLinkHeader(ReadAll(FilePath))
 End Function
@@ -263,6 +266,13 @@ Public Sub SetPendingLink(ByVal LinkID As String, ByVal FilePath As String)
     PendingLinkID = LinkID
     PendingLinkFile = FilePath
 End Sub
+
+' The file a new display will be linked to (set by PrepareLinkFromFile); False if none
+Public Function GetPendingLink(ByRef LinkID As String, ByRef FilePath As String) As Boolean
+    LinkID = PendingLinkID
+    FilePath = PendingLinkFile
+    GetPendingLink = (PendingLinkID <> vbNullString And PendingLinkFile <> vbNullString)
+End Function
 
 ' New ID: 32 hex digits of a GUID (VBA's Rnd has a 24-bit state: only ~16.7 million different IDs)
 Private Function NewLinkID() As String

@@ -72,15 +72,23 @@ Private mShownPath As String  ' file of the session whose LaTeX window is open
 
 ' --- Starting an edit -----------------------------------------------------------------------
 
-Public Function ExtEditNew(ByVal TempPath As String, ByVal LatexCode As String, ByVal SlideID As Long, ByVal SizeText As String) As Boolean
+' FromFile / FromFileID: a .tex file of the project folder chosen for the new display ("From .tex
+' file..."): it is opened itself and the display gets FromFileID, instead of a new file being made
+Public Function ExtEditNew(ByVal TempPath As String, ByVal LatexCode As String, ByVal SlideID As Long, ByVal SizeText As String, _
+                           Optional ByVal FromFile As String = vbNullString, Optional ByVal FromFileID As String = vbNullString) As Boolean
     Dim s As ExtSession
     s.Kind = KIND_NEW
     s.SlideID = SlideID
     s.SizeText = SizeText
     Set s.Pres = ActivePresentation
-    ' In the project folder: a linked file "slideNN_eqMM.tex" with a new ID
     Dim LinkedPath As String
-    LinkedPath = NewLinkedFile(SlideID, LatexCode, s.LinkID)
+    If FromFile <> vbNullString And FromFileID <> vbNullString Then
+        LinkedPath = FromFile
+        s.LinkID = FromFileID
+    Else
+        ' In the project folder: a linked file "slideNN_eqMM.tex" with a new ID
+        LinkedPath = NewLinkedFile(SlideID, LatexCode, s.LinkID)
+    End If
     ExtEditNew = StartSession(s, TempPath, LatexCode, LinkedPath)
 End Function
 

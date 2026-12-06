@@ -1,3 +1,10 @@
+New in IguanaTex 1.65.2 LuaLaTeX edition (December 6, 2026)
+- "From .tex file..." with the external editor as default: the chosen file of the project folder is opened in the
+  editor and linked to the new display. A copy of the code used to be written to a new file, linked instead.
+- "From .tex file...": cancelling the file dialog no longer opens the LaTeX window with the previous file.
+- Ribbon "Size and color": displays inside a selected group are shown and regenerated, as with "Regenerate
+  selection". The change used to set the size / color of new displays instead.
+
 New in IguanaTex 1.65.1 LuaLaTeX edition (December 6, 2026)
 - External editor (Windows): with several presentations open, saving the file in the editor goes back to the
   presentation of the display (or of the slide of a new display) before opening the LaTeX window. It used to look

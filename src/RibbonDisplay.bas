@@ -13,9 +13,10 @@ Private Const NS_CUSTOMUI As String = "http://schemas.microsoft.com/office/2006/
 
 ' --- Selected displays ---------------------------------------------------------------------------
 
-' IguanaTeX displays (tag LATEXADDIN) of the current selection
+' IguanaTeX displays (tag LATEXADDIN) of the current selection, also those inside selected groups
+' (as "Regenerate selection", which regenerates them)
 Private Function SelectedDisplays() As Collection
-    Dim col As New Collection, Sel As Selection, shp As Shape
+    Dim col As New Collection, Sel As Selection, shp As Shape, gi As Shape
     Set SelectedDisplays = col
     On Error GoTo Done
     If Application.Presentations.count = 0 Then Exit Function
@@ -27,7 +28,13 @@ Private Function SelectedDisplays() As Collection
         Next shp
     Else
         For Each shp In Sel.ShapeRange
-            If shp.Tags.item("LATEXADDIN") <> vbNullString Then col.Add shp
+            If shp.Tags.item("LATEXADDIN") <> vbNullString Then
+                col.Add shp
+            ElseIf shp.Type = msoGroup Then
+                For Each gi In shp.GroupItems
+                    If gi.Tags.item("LATEXADDIN") <> vbNullString Then col.Add gi
+                Next gi
+            End If
         Next shp
     End If
 Done:
@@ -198,7 +205,15 @@ Public Sub RibbonNewFromFile(control As IRibbonControl)
     #If Mac Then
         f = MacChooseFileOfType("tex")
     #Else
-        f = BrowseFilePath(GetITSetting("ReadFromFilePath", vbNullString), "Tex Files", "*.tex")
+        ' Not BrowseFilePath: it returns the initial file when the dialog is cancelled
+        Dim fd As FileDialog
+        Set fd = Application.FileDialog(msoFileDialogFilePicker)
+        fd.AllowMultiSelect = False
+        fd.InitialFileName = GetITSetting("ReadFromFilePath", vbNullString)
+        fd.Filters.Clear
+        fd.Filters.Add "Tex Files", "*.tex", 1
+        If fd.Show = -1 Then f = fd.SelectedItems(1)
+        Set fd = Nothing
     #End If
     If f = vbNullString Then Exit Sub
     If Not FileExists(f) Then Exit Sub
