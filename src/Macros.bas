@@ -730,9 +730,17 @@ End Sub
 Private Sub Auto_Close()
     ' Timers first: a callback into the unloaded add-in would crash PowerPoint
     On Error Resume Next
+    StopIguanaTexTimers
+    LatexForm.UnInitializeApp
+End Sub
+
+' Stops the timers of the add-in (sync on opening, external editor watch). Also run by the development
+' scripts (tools\*.ps1, build\build.ps1) before they close the add-in's .pptm: closing it does not run
+' Auto_Close, and a timer calling back into its unloaded code crashes PowerPoint.
+Public Sub StopIguanaTexTimers()
+    On Error Resume Next
     StopLinkTimers
     ExtEditStopWatching
-    LatexForm.UnInitializeApp
 End Sub
 
 Public Sub RegenerateSelection()

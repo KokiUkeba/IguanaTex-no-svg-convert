@@ -13,6 +13,10 @@ param(
     [string]$Name = "IguanaTex_LuaLaTeX"
 )
 $ErrorActionPreference = "Stop"
+# PowerPoint has a single process: with a PowerPoint already open, this script would work in it and
+# close it at the end (unsaved presentations included)
+for ($w = 0; $w -lt 30 -and (Get-Process POWERPNT -ErrorAction SilentlyContinue); $w++) { Start-Sleep -Milliseconds 500 } # a previous run may be exiting
+if (Get-Process POWERPNT -ErrorAction SilentlyContinue) { Write-Error "Close PowerPoint before running this script (it would use and then close the open PowerPoint)."; exit 1 }
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 if ($OutDir -eq "") { $OutDir = Join-Path $root "dist" }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
@@ -58,12 +62,19 @@ try {
         Write-Host "  imported $($_.Name)"
     }
     $pres.SaveAs($pptm, 25)   # ppSaveAsOpenXMLPresentationMacroEnabled
+    try { [void][System.__ComObject].InvokeMember("Run", [Reflection.BindingFlags]::InvokeMethod, $null, $pp, [object[]]@($pres.Name + "!StopIguanaTexTimers")) } catch {}  # closing the .pptm does not run Auto_Close: stop its timers (a late callback crashes PowerPoint)
     $pres.Close()
 }
 finally {
     $pp.Quit()
-    [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($pp)
-    [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+    # Release every object of this PowerPoint (not only $pp) so that it really exits: step 4 would
+    # otherwise attach to this half-closed process, which then crashes when it quits
+    foreach ($o in @($r, $proj, $pres, $pp)) {
+        if ($null -ne $o) { try { while ([System.Runtime.InteropServices.Marshal]::ReleaseComObject($o) -gt 0) {} } catch {} }
+    }
+    $r = $null; $proj = $null; $pres = $null; $pp = $null
+    [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect()
+    for ($i = 0; $i -lt 60 -and (Get-Process POWERPNT -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
 }
 Remove-Item -Recurse -Force $stage
 
@@ -106,7 +117,9 @@ try {
     # installed (loaded) add-in, e.g. when this add-in is already installed.
     $tmpPpam = Join-Path $OutDir "$Name.build-tmp.ppam"
     if (Test-Path $tmpPpam) { Remove-Item $tmpPpam -Force }
+    try { [void][System.__ComObject].InvokeMember("Run", [Reflection.BindingFlags]::InvokeMethod, $null, $pp, [object[]]@($pres.Name + "!StopIguanaTexTimers")) } catch {}  # closing the .pptm does not run Auto_Close: stop its timers (a late callback crashes PowerPoint)
     $pres.SaveAs($tmpPpam, 30)   # ppSaveAsOpenXMLAddin
+    try { [void][System.__ComObject].InvokeMember("Run", [Reflection.BindingFlags]::InvokeMethod, $null, $pp, [object[]]@($pres.Name + "!StopIguanaTexTimers")) } catch {}  # closing the .pptm does not run Auto_Close: stop its timers (a late callback crashes PowerPoint)
     $pres.Close()
     Move-Item $tmpPpam $ppam -Force
 }

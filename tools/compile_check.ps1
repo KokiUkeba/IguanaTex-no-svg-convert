@@ -6,6 +6,10 @@
 # It starts its own PowerPoint instance; do not run it while you are working in PowerPoint.
 param([Parameter(Mandatory = $true)][string]$Pptm)
 $ErrorActionPreference = "Stop"
+# PowerPoint has a single process: with a PowerPoint already open, this script would work in it and
+# close it at the end (unsaved presentations included)
+for ($w = 0; $w -lt 30 -and (Get-Process POWERPNT -ErrorAction SilentlyContinue); $w++) { Start-Sleep -Milliseconds 500 } # a previous run may be exiting
+if (Get-Process POWERPNT -ErrorAction SilentlyContinue) { Write-Error "Close PowerPoint before running this script (it would use and then close the open PowerPoint)."; exit 1 }
 $Pptm = (Resolve-Path $Pptm).Path
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type @"
@@ -72,6 +76,7 @@ if ($msg) {
     Write-Host "Compile OK"
     $code = 0
 }
+try { [void][System.__ComObject].InvokeMember("Run", [Reflection.BindingFlags]::InvokeMethod, $null, $pp, [object[]]@($pres.Name + "!StopIguanaTexTimers")) } catch {}  # closing the .pptm does not run Auto_Close: stop its timers (a late callback crashes PowerPoint)
 for ($i = 0; $i -lt 10; $i++) {
     try { $pres.Saved = $true; $pres.Close(); $pp.Quit(); break } catch { Start-Sleep 1 }
 }

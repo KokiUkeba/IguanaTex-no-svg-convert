@@ -4,6 +4,10 @@
 # The ribbon font settings (HKCU\Software\IguanaTex\Font*) are restored afterwards.
 param([string]$LegacyPng = "", [string]$OutDir = "", [string]$Only = "")
 $ErrorActionPreference = "Stop"
+# PowerPoint has a single process: with a PowerPoint already open, this script would work in it and
+# close it at the end (unsaved presentations included)
+for ($w = 0; $w -lt 30 -and (Get-Process POWERPNT -ErrorAction SilentlyContinue); $w++) { Start-Sleep -Milliseconds 500 } # a previous run may be exiting
+if (Get-Process POWERPNT -ErrorAction SilentlyContinue) { Write-Error "Close PowerPoint before running this script (it would use and then close the open PowerPoint)."; exit 1 }
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $pptm = Join-Path $root "dist\IguanaTex_LuaLaTeX.pptm"
 if ($OutDir -eq "") { $OutDir = Join-Path ([IO.Path]::GetTempPath()) "iguanatex_selftest" }
@@ -78,6 +82,7 @@ finally {
         if ($null -eq $backup[$n]) { Remove-ItemProperty $regKey -Name $n -ErrorAction SilentlyContinue }
         else { Set-ItemProperty $regKey -Name $n -Value $backup[$n] }
     }
+    try { [void][System.__ComObject].InvokeMember("Run", [Reflection.BindingFlags]::InvokeMethod, $null, $pp, [object[]]@($addin.Name + "!StopIguanaTexTimers")) } catch {}  # closing the .pptm does not run Auto_Close: stop its timers (a late callback crashes PowerPoint)
     try { $test.Close() } catch {}
     try { $addin.Saved = -1; $addin.Close() } catch {}
     try { $pp.Quit() } catch {}
