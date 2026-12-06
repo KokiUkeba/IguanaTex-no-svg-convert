@@ -14,6 +14,7 @@ End Sub
 ' instead of the default code. FilePath <> "": the code is read from this .tex file, which the
 ' display is then linked to.
 Public Sub NewLatexEquationWith(ByVal Code As String, ByVal Cursor As Long, ByVal FilePath As String)
+    UnloadHiddenLatexForm ' a window left loaded would bring the settings of another display
     Load LatexForm
 
     Dim osld As Slide
@@ -48,6 +49,20 @@ Public Sub NewLatexEquationWith(ByVal Code As String, ByVal Cursor As Long, ByVa
     SetupNewLatexForm
 
     ShowLatexForm Nothing, osld.SlideID
+End Sub
+
+' Unloads the LaTeX window if it is loaded but not shown: left by a batch regeneration that failed
+' with a LaTeX error, or loaded by reading one of its controls. While it is loaded, the external
+' editor watch and the sync on opening wait (they wait while a form is loaded).
+Public Sub UnloadHiddenLatexForm()
+    On Error Resume Next
+    Dim f As Object
+    For Each f In VBA.UserForms
+        If StrComp(f.Name, "LatexForm", vbTextCompare) = 0 Then
+            If Not f.Visible Then Unload f
+            Exit For
+        End If
+    Next f
 End Sub
 
 ' Puts the LaTeX window in "new display" mode
@@ -143,6 +158,7 @@ End Function
 Private Function TryProcessShape(oldshape As Shape) As Boolean
     Dim LatexText As String
     Dim j As Long
+    UnloadHiddenLatexForm ' a window left loaded would bring the settings of another display
     
     TryProcessShape = False
     With oldshape.Tags
@@ -393,6 +409,7 @@ Sub RegenerateOneDisplay(vSh As Shape)
             Apply_BatchEditSettings
 
             LatexForm.ButtonRun_Click
+            UnloadHiddenLatexForm ' also after a LaTeX error
             Exit Sub
         ElseIf .item("SOURCE") <> vbNullString Then ' we're dealing with a Texpoint display
             DoneProcessingShape = True
@@ -406,6 +423,7 @@ Sub RegenerateOneDisplay(vSh As Shape)
             Apply_BatchEditSettings
             
             LatexForm.ButtonRun_Click
+            UnloadHiddenLatexForm ' also after a LaTeX error
             Exit Sub
         End If
     End With
@@ -421,6 +439,7 @@ Sub RegenerateOneDisplay(vSh As Shape)
             Apply_BatchEditSettings
             
             LatexForm.ButtonRun_Click
+            UnloadHiddenLatexForm ' also after a LaTeX error
             Exit Sub
         End If
     End If
@@ -435,7 +454,8 @@ Private Function GetLatexTextFromLatexItShape(vSh As Shape) As String
     LatexText = vbNullString
     
     Dim TempPath As String
-    TempPath = CleanPath(LatexForm.TextBoxTempFolder.Text)
+    ' Not LatexForm.TextBoxTempFolder: reading it would load the LaTeX window and leave it loaded
+    TempPath = CleanPath(GetTempPath())
     If Not IsPathWritable(TempPath) Then
         MsgBox "The temporary folder is not writable, so we cannot test whether this display is a LatexIt display."
     End If

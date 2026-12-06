@@ -1,4 +1,4 @@
-# IguanaTex LuaLaTeX edition (1.65.2)
+# IguanaTex LuaLaTeX edition (1.65.3)
 
 IguanaTex 1.62.1（no-svg-convert 版）を `iguanatex改善案.jpg` に沿って作り直した PowerPoint アドインです。
 
@@ -152,7 +152,7 @@ powershell -ExecutionPolicy Bypass -File build\build.ps1
 |---|---|
 | `compile_check.ps1` | VBA のコンパイルチェック |
 | `gen_fontlist_module.py` | `resources\fontlist.lua` を VBA モジュールに埋め込む |
-| `selftest.ps1` + `SelfTest.bas` | PowerPoint 上での E2E テスト（新規作成、フォント・色、再生成、フォント適用、一括編集、旧 PNG 図形の再生成）。`-Only TestLink` で .tex ファイルとの紐付け、`-Only TestRibbon` でリボンのサイズ・色・テンプレートのテスト |
+| `selftest.ps1` + `SelfTest.bas` | PowerPoint 上での E2E テスト（新規作成、フォント・色、再生成、フォント適用、一括編集、旧 PNG 図形の再生成）。`-Only TestLink` で .tex ファイルとの紐付け、`-Only TestRibbon` でリボンのサイズ・色・テンプレート、`-Only TestExtEditPres` で外部エディタと複数のプレゼン、`-Only TestStaleForm` で LaTeX ウィンドウの閉じ忘れのテスト |
 | `uishots.ps1` | リボンとダイアログのスクリーンショット |
 | `migrate_forms.ps1` / `set_form_code.py` | フォームのデザイナー移行（作業済み） |
 

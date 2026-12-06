@@ -1,3 +1,9 @@
+New in IguanaTex 1.65.3 LuaLaTeX edition (December 6, 2026)
+- The LaTeX window no longer stays loaded (hidden) after a batch regeneration ("Regenerate selection", ribbon
+  size / color, "Apply fonts to selection") when a display failed with a LaTeX error, or when the selection also
+  held other shapes (the LaTeXiT check loaded it). While it was loaded, saving in the external editor did nothing,
+  the sync on opening a presentation waited, and the next new display started with the settings of another display.
+
 New in IguanaTex 1.65.2 LuaLaTeX edition (December 6, 2026)
 - "From .tex file..." with the external editor as default: the chosen file of the project folder is opened in the
   editor and linked to the new display. A copy of the code used to be written to a new file, linked instead.

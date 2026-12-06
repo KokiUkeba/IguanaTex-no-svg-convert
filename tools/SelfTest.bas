@@ -699,3 +699,31 @@ Public Function TestExtEditPres() As String
     SetITSetting "Editor", REG_SZ, ed
     TestExtEditPres = r
 End Function
+
+Private Function FormLoaded(ByVal FormName As String) As Boolean
+    Dim f As Object
+    For Each f In VBA.UserForms
+        If StrComp(f.Name, FormName, vbTextCompare) = 0 Then FormLoaded = True
+    Next f
+End Function
+
+' No LaTeX window may stay loaded after a batch regeneration (the external editor and the
+' open-sync wait while a form is loaded)
+Public Function TestStaleForm() As String
+    Dim r As String, d As Shape, box As Shape, bSize As Variant
+    bSize = GetITSetting("PointSize", "20")
+    SetRibbonFont FONT_KIND_MAIN, vbNullString
+    SetRibbonFont FONT_KIND_JAPANESE, vbNullString
+    SetRibbonFont FONT_KIND_MATH, vbNullString
+
+    ' S1 a display and a text box selected, size changed from the ribbon
+    Set d = GenerateNew("$m$")
+    Set box = ActiveWindow.View.Slide.Shapes.AddTextbox(msoTextOrientationHorizontal, 10, 10, 100, 30)
+    box.TextFrame.TextRange.Text = "plain"
+    ActiveWindow.View.Slide.Shapes.Range(Array(d.Name, box.Name)).Select
+    SetDisplaySize "22"
+    r = r & Check("S1 mixed selection: no window left loaded", Not FormLoaded("LatexForm"))
+    If FormLoaded("LatexForm") Then Unload LatexForm
+    SetITSetting "PointSize", REG_DWORD, CLng(bSize)
+    TestStaleForm = r
+End Function
