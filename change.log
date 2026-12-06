@@ -1,3 +1,8 @@
+New in IguanaTex 1.65.1 LuaLaTeX edition (December 6, 2026)
+- External editor (Windows): with several presentations open, saving the file in the editor goes back to the
+  presentation of the display (or of the slide of a new display) before opening the LaTeX window. It used to look
+  in the active presentation, so it could miss the display, or create the new display in another presentation.
+
 New in IguanaTex 1.65.0 LuaLaTeX edition (December 6, 2026)
 - LaTeX window: only the code box and Generate / Cancel (Ctrl+Enter generates). Its size, editor font size and
   wrapping are saved when it is closed. The other settings moved:

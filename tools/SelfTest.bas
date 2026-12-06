@@ -619,3 +619,50 @@ Public Function TestRibbon() As String
     SetITSetting "TemplateSortedList", REG_SZ, CStr(bIds)
     TestRibbon = r
 End Function
+
+' External editor with two presentations open: a save in the editor goes back to the presentation
+' of its display / slide, not to the active one
+Public Function TestExtEditPres() As String
+    Dim r As String, Dir0 As String, Folder As String, fs As Object, f As Object
+    Dim A As Presentation, B As Presentation, sh As Shape, sh2 As Shape, p As String, p2 As String, ed As String
+    Set fs = CreateObject("Scripting.FileSystemObject")
+    Dir0 = Environ$("TEMP") & "\iguanatex_pres2test\"
+    If fs.FolderExists(Left$(Dir0, Len(Dir0) - 1)) Then fs.DeleteFolder Left$(Dir0, Len(Dir0) - 1), True
+    fs.CreateFolder Left$(Dir0, Len(Dir0) - 1)
+    Folder = Dir0 & "a_iguanatex\"
+    fs.CreateFolder Left$(Folder, Len(Folder) - 1)
+    Set A = ActivePresentation
+    A.SaveAs Dir0 & "a.pptx"
+    ed = GetITSetting("Editor", DEFAULT_EDITOR)
+    SetITSetting "Editor", REG_SZ, Environ$("SystemRoot") & "\System32\where.exe"
+
+    Set sh = GenerateNew("$x$")
+    p = Folder & sh.Tags("IGUANATEXFILE")
+    ExtEditShape GetTempPath(), sh.Tags("LATEXADDIN"), sh
+    ExtEditNew GetTempPath(), sh.Tags("LATEXADDIN"), A.Slides(1).SlideID, "20"
+    For Each f In fs.GetFolder(Left$(Folder, Len(Folder) - 1)).Files
+        If LCase$(fs.GetExtensionName(f.Name)) = "tex" And Folder & f.Name <> p Then p2 = Folder & f.Name
+    Next f
+
+    Set B = Presentations.Add(msoTrue)
+    B.Slides.Add 1, ppLayoutBlank
+    B.Windows(1).Activate
+    r = r & Check("X1 edit session goes back to its presentation", ExtEditGoToTarget(p) And ActiveWindow.Presentation Is A _
+                  And ActiveWindow.Selection.ShapeRange(1).Name = sh.Name, ActiveWindow.Presentation.Name)
+    B.Windows(1).Activate
+    r = r & Check("X2 new-display session goes to its slide", p2 <> "" And ExtEditGoToTarget(p2) And ActiveWindow.Presentation Is A _
+                  And ActiveWindow.View.Slide.SlideID = A.Slides(1).SlideID, ActiveWindow.Presentation.Name & " " & p2)
+
+    ' The display was replaced: found by the ID of its file, in its presentation
+    sh.Copy
+    Set sh2 = A.Slides(1).Shapes.Paste(1)
+    sh.Delete
+    B.Windows(1).Activate
+    r = r & Check("X3 replaced display found by ID", ExtEditGoToTarget(p) And ActiveWindow.Presentation Is A _
+                  And ActiveWindow.Selection.ShapeRange(1).Name = sh2.Name, ActiveWindow.Presentation.Name)
+
+    B.Saved = msoTrue
+    B.Close
+    SetITSetting "Editor", REG_SZ, ed
+    TestExtEditPres = r
+End Function
