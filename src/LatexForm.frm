@@ -785,7 +785,7 @@ Private Sub LoadSettings()
     textboxSize.Text = GetITSetting("PointSize", "20")
     TextWindow1.Text = GetITSetting("LatexCode", DEFAULT_LATEX_CODE)
     TextWindow1.SelStart = GetITSetting("LatexCodeCursor", 0)
-    MultiPage1.value = GetITSetting("Multipage", 0)
+    MultiPage1.value = 0
     TextWindow1.Font.Size = val(GetITSetting("EditorFontSize", "10"))
     TextBoxTempFolder.Text = GetTempPath()
     TextWindow1.WordWrap = CBool(GetITSetting("LatexFormWrap", True))
@@ -1034,11 +1034,13 @@ Private Sub UserForm_Initialize()
     ShowAcceleratorTip Me.MultiPage1.Pages(1)
     ShowAcceleratorTip Me.MultiPage1.Pages(2)
 
-    CheckBoxChooseColor.ControlTipText = "Text color (RRGGBB), applied with xcolor's \color"
-
-    LatexForm.textboxSize.Visible = True
-    LatexForm.Label2.Visible = True
-    LatexForm.Label3.Visible = True
+    ' Only the code is edited here: one page, no tabs
+    MultiPage1.value = 0
+    MultiPage1.Pages(1).Visible = False
+    MultiPage1.Pages(2).Visible = False
+    MultiPage1.Style = fmTabStyleNone
+    HideMovedControls
+    ButtonRun.ControlTipText = "Generate (Ctrl+Enter)"
 
     FrameProcess.Visible = False
 
@@ -1161,6 +1163,39 @@ Sub RetrieveOldShapeInfo(ByVal oldshape As Shape, ByVal mainText As String)
     FormHeightWidthSet = FormHeightSet And FormWidthSet
     TextWindow1.SelStart = CursorPosition
     textboxSize.Enabled = False
+    HideMovedControls
+End Sub
+
+' Size, color, fonts, temp folder, debug, Make Default, About and the Read from File / Templates
+' pages are in the ribbon (IguanaTeX tab) and in Main Settings. Their controls stay, hidden: they
+' hold the settings of the display being generated (also used by batch regeneration).
+Private Sub HideMovedControls()
+    FrameLaTeXEngine.Visible = False
+    checkboxDebug.Visible = False
+    ButtonAbout.Visible = False
+    ButtonMakeDefault.Visible = False
+    Label2.Visible = False
+    textboxSize.Visible = False
+    Label3.Visible = False
+    CheckBoxReset.Visible = False
+    CheckBoxResetFormat.Visible = False
+    CheckBoxForcePreserveSize.Visible = False
+    CheckBoxChooseColor.Visible = False
+    TextBoxChooseColor.Visible = False
+End Sub
+
+' Editor preferences kept from one window to the next (formerly saved by Make Default)
+Private Sub SaveWindowSettings()
+    On Error Resume Next
+    SetITSetting "EditorFontSize", REG_DWORD, CLng(TextWindow1.Font.Size)
+    SetITSetting "LatexFormWrap", REG_DWORD, BoolToInt(TextWindow1.WordWrap)
+    #If Mac Then
+        SetITSetting "LatexFormHeight", REG_DWORD, CLng(LatexForm.Height / gUserFormResizeFactor)
+        SetITSetting "LatexFormWidth", REG_DWORD, CLng(LatexForm.Width / gUserFormResizeFactor)
+    #Else
+        SetITSetting "LatexFormHeight", REG_DWORD, CLng(LatexForm.Height)
+        SetITSetting "LatexFormWidth", REG_DWORD, CLng(LatexForm.Width)
+    #End If
 End Sub
 
 
@@ -1174,19 +1209,11 @@ ErrWrongBoolean:
 End Function
 
 Private Sub UserForm_Resize()
+    ' Minimal size: a few lines of code, and the progress label + Generate / Cancel
     Dim minLatexFormHeight As Double
     Dim minLatexFormWidth As Double
-    ' Minimal size
-    Select Case MultiPage1.value
-     Case 0 ' Direct input
-        minLatexFormHeight = MultiPage1.Top + 18 + 50 + 6 * ButtonAbout.Height
-     Case 1 ' Read from file
-        minLatexFormHeight = MultiPage1.Top + 18 + 50 + 6 * ButtonAbout.Height
-     Case Else ' Templates
-        minLatexFormHeight = MultiPage1.Top + 18 + 50 + 9 * ButtonAbout.Height
-    End Select
-    minLatexFormWidth = ButtonCancel.Left + ButtonCancel.Width + ButtonAbout.Width + 24
-
+    minLatexFormHeight = 160
+    minLatexFormWidth = 150 + ButtonRun.Width + ButtonCancel.Width + 40
     If LatexForm.Height < minLatexFormHeight Then
         LatexForm.Height = minLatexFormHeight
     End If
@@ -1198,52 +1225,27 @@ Private Sub UserForm_Resize()
 End Sub
 
 Private Sub ResizeForm()
-    Dim bordersize As Integer
-    bordersize = 6
+    Const bordersize As Single = 6
+    HideMovedControls
 
     MultiPage1.Left = bordersize
     MultiPage1.Top = bordersize
-    MultiPage1.Width = LatexForm.Width - bordersize * 2
-    MultiPage1.Height = LatexForm.Height - MultiPage1.Top - ButtonAbout.Height * 4
+    MultiPage1.Width = Me.InsideWidth - bordersize * 2
+    MultiPage1.Height = Me.InsideHeight - MultiPage1.Top - ButtonRun.Height - bordersize * 2
     ' Here, we resize TextBox1 as our reference, not TextWindow1 (which is different on Mac, and gets resized to TextBox1)
-    TextBox1.Width = MultiPage1.Width - 12
-    TextBox1.Height = MultiPage1.Height - TextBox1.Top - 20
+    TextBox1.Width = MultiPage1.Width - 6
+    TextBox1.Height = MultiPage1.Height - TextBox1.Top - 6
 
-    'Other elements are moved as needed
-    ButtonAbout.Top = MultiPage1.Top + MultiPage1.Height + bordersize
-    ButtonAbout.Left = ButtonCancel.Left + ButtonCancel.Width + bordersize
-    ButtonRun.Top = ButtonAbout.Top
-    ButtonCancel.Top = ButtonRun.Top
-    ButtonMakeDefault.Top = ButtonAbout.Top + ButtonAbout.Height + bordersize
-    ButtonMakeDefault.Left = ButtonAbout.Left
-    FrameProcess.Top = ButtonMakeDefault.Top
-    FrameProcess.Left = ButtonRun.Left
+    ' Bottom row: progress on the left, Generate / Cancel on the right
+    ButtonCancel.Top = MultiPage1.Top + MultiPage1.Height + bordersize
+    ButtonCancel.Left = MultiPage1.Left + MultiPage1.Width - ButtonCancel.Width
+    ButtonRun.Top = ButtonCancel.Top
+    ButtonRun.Left = ButtonCancel.Left - bordersize - ButtonRun.Width
+    FrameProcess.Top = ButtonRun.Top
+    FrameProcess.Left = bordersize
+    FrameProcess.Width = ButtonRun.Left - 2 * bordersize
     LabelProcess.Width = FrameProcess.Width
     LabelProcess.Top = 4
-
-    CmdButtonImportCode.Left = TextBox1.Width - CmdButtonImportCode.Width
-    CmdButtonLoadTemplate.Left = CmdButtonImportCode.Left
-    CmdButtonSaveTemplate.Left = CmdButtonImportCode.Left
-    CmdButtonRemoveTemplate.Left = CmdButtonImportCode.Left
-    TextBoxTemplateCode.Width = CmdButtonImportCode.Left - bordersize
-    TextBoxTemplateCode.Height = MultiPage1.Height - TextBoxTemplateCode.Top - 20
-
-    ' Bottom-left block: size / color + fix size / debug + reset format
-    Dim SecondRowTop As Single
-    textboxSize.Top = ButtonAbout.Top
-    Label2.Top = textboxSize.Top + Round(textboxSize.Height - Label2.Height) / 2
-    CheckBoxReset.Top = textboxSize.Top
-    Label3.Top = Label2.Top
-    SecondRowTop = CheckBoxReset.Top + 21
-    CheckBoxForcePreserveSize.Top = SecondRowTop
-    CheckBoxForcePreserveSize.Left = CheckBoxResetFormat.Left + CheckBoxResetFormat.Width - CheckBoxForcePreserveSize.Width
-    TextBoxChooseColor.Top = SecondRowTop
-    CheckBoxChooseColor.Left = checkboxDebug.Left
-    TextBoxChooseColor.Left = CheckBoxChooseColor.Left + CheckBoxChooseColor.Width
-    CheckBoxChooseColor.Top = TextBoxChooseColor.Top + Round(TextBoxChooseColor.Height - CheckBoxChooseColor.Height) / 2
-    checkboxDebug.Top = SecondRowTop + 21
-    CheckBoxResetFormat.Top = checkboxDebug.Top
-    CheckBoxResetFormat.Left = checkboxDebug.Left + checkboxDebug.Width + 10
 
     #If Mac Then
         TextWindow1.ResizeAsTarget
@@ -1362,8 +1364,21 @@ Private Sub TextBoxTemplateCode_MouseMove(ByVal Button As Integer, ByVal Shift A
     End If
 End Sub
 
-Private Sub Userform_QueryClose(Cancel As Integer, CloseMode As Integer)
-        UnhookListBoxScroll
+' Ctrl+Enter: Generate
+Private Sub TextBox1_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
+    If KeyCode = vbKeyReturn And (Shift And 2) <> 0 Then
+        KeyCode = 0
+        ButtonRun_Click
+    End If
 End Sub
 
 #End If
+
+Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+    #If Mac Then
+    #Else
+        UnhookListBoxScroll
+    #End If
+    ' Only when the window was shown (not during batch regeneration)
+    If DoneWithActivation Then SaveWindowSettings
+End Sub

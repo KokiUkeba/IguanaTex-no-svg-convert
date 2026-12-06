@@ -22,6 +22,11 @@ Private Sub App_PresentationBeforeSave(ByVal Pres As Presentation, Cancel As Boo
     ExportOnSave Pres
 End Sub
 
+' The size / color boxes of the ribbon show the selected display
+Private Sub App_WindowSelectionChange(ByVal Sel As Selection)
+    RefreshDisplayControls
+End Sub
+
 Private Sub App_WindowBeforeDoubleClick(ByVal Sel As Selection, ByRef Cancel As Boolean)
     If (TryEditLatexEquation()) Then
         Cancel = True

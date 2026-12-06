@@ -10,7 +10,24 @@ IguanaTex 1.62.1（no-svg-convert 版）を `iguanatex改善案.jpg` に沿っ�
 | 2. Shape 出力への一本化 | Picture（PNG/EMF）出力、DPI、透過、Convert to Shape/Picture、Insert vector graphics file を削除しました。出力は常に SVG 図形です。 |
 | 3. 変換オプションの外部設定化 | lualatex のオプション、Ghostscript のコマンドとオプション、dvisvgm のオプションを Main Settings から変更できます。値はレジストリに保存され、XML でエクスポート／インポートできます。 |
 | 4. フォント管理 | 欧文・和文・数式フォントを fontspec / luatexja-fontspec / unicode-math で設定します。ユーザーの TeX コードは書き換えません。 |
-| 5. リボン再設計 | 専用タブ「IguanaTeX」を追加しました。グループは LaTeX / Fonts / Settings の 3 つで、フォント選択の一覧が 3 つあります（各フォント名をそのフォントで表示）。 |
+| 5. リボン再設計 | 専用タブ「IguanaTeX」を追加しました。グループは LaTeX / Size and color / Fonts / Settings の 4 つで、フォント選択の一覧が 3 つあります（各フォント名をそのフォントで表示）。LaTeX ウィンドウはコード入力欄と Generate / Cancel だけになり、ほかの設定はリボンと Main Settings に移りました（下記）。 |
+
+## LaTeX ウィンドウとリボン
+
+LaTeX ウィンドウ（New / Edit LaTeX display）はコード入力欄と Generate / Cancel だけです。**Ctrl+Enter** でも生成できます。文字の拡大・縮小、外部エディタ、折り返しのボタンは入力欄の上に残っています。ウィンドウの大きさ・文字サイズ・折り返しは閉じたときに保存されます。
+
+ほかの設定は次の場所に移りました。
+
+| 旧ウィンドウの項目 | 移動先 |
+|---|---|
+| Set size / Reset size、Color | リボンの「Size and color」。図形を選んでいるときはその図形の値を表示し、変更するとその場で選択中の図形を再生成します。選んでいないときは新しい図形の設定です |
+| Ribbon fonts | リボンの Fonts（「Apply fonts to selection」で選択中の図形に適用） |
+| Read from File | リボンの「From .tex file...」（選んだファイルのコードでウィンドウを開き、図形をそのファイルに紐付けます。そのファイルが「Generate from default .tex file」の既定ファイルになります） |
+| Use templates | リボンの「Templates」メニュー（テンプレートから新規作成、選択中の図形のコードを保存、削除） |
+| Make Default（コード） | 「Templates」メニューの「Use selected display as default code」/「Reset default code」 |
+| Temp folder、Debug | Main Settings |
+| About | リボンの About |
+| Reset format / Fix size | 「Regenerate selection」（一括編集） |
 
 ## 変換の流れ
 
@@ -67,7 +84,7 @@ lualatex（PDF） → Ghostscript eps2write -dNoOutputFonts（EPS、文字はア
 - 設定は `IguanaTex_tmp_wrapper.tex` の `\AddToHook{begindocument/before}` から差し込みます。プリアンブルの最後（amsmath などの後）で読み込まれ、ログの行番号も元のコードと一致します。
 - 使ったフォントは図形のタグ（FONTMAIN / FONTJA / FONTMATH）に保存されます。
   - 再生成するときは、その図形自身のフォントを使います。
-  - 編集画面で「Ribbon fonts」にチェックを入れると、リボンで選んでいるフォントに切り替わります。
+  - リボンのフォントに切り替えるには「Apply fonts to selection」を使います。
 - 「Apply fonts to selection」を押すと、選択中の図形をリボンのフォントでまとめて再生成します。
 
 ## 外部エディタ（Windows）
@@ -76,7 +93,7 @@ Main Settings で外部エディタを「Use as default」にすると、New / E
 
 - 押した後すぐにリボンへ戻るので、エディタを開いたままでも続けて使えます。プロジェクトフォルダ（下記）がないときは、押すたびに temp フォルダに別のファイルを作ります。
 - エディタでファイルを保存すると、そのコードで LaTeX ウィンドウが自動で開きます（旧「Reload modified code」）。生成した後にもう一度保存すると、同じ図形を再生成します。
-- LaTeX ウィンドウの「External Editor」ボタンから開いた場合は、保存するたびにそのウィンドウのコードが更新されます。
+- LaTeX ウィンドウの外部エディタのボタンから開いた場合は、保存するたびにそのウィンドウのコードが更新されます。
 - 保存先（上から順に判定）:
   1. pptx と同じフォルダの `<pptx名>_iguanatex`
   2. Main Settings の「Create "<pptx name>_iguanatex" …」がオンなら、`<pptx名>_iguanatex` を作成
@@ -87,7 +104,7 @@ Main Settings で外部エディタを「Use as default」にすると、New / E
   - **別名で保存した**（元の pptx が残っている）: 「フォルダをコピーしますか？」→ はい で `<新しい名前>_iguanatex` にコピーし、それぞれ別のファイルを持ちます。
   - いいえ と答えるとそのフォルダは使わず、同じフォルダについては二度と聞きません。
 - OneDrive の自動保存中の pptx でも、同期しているローカルフォルダを探します。
-- LaTeX ウィンドウの「External Editor」ボタンから開いたファイルは、常に temp フォルダに作ります。
+- LaTeX ウィンドウの外部エディタのボタンから開いたファイルは、常に temp フォルダに作ります。
 
 ## プロジェクトフォルダの .tex ファイルとの紐付け（Windows）
 
@@ -105,7 +122,7 @@ Main Settings で外部エディタを「Use as default」にすると、New / E
 - **コピーした図形**: 同じ ID の図形が 2 つあると、コピーした側の図形に次の Edit・保存・同期で新しい ID とファイルを付けます。元の図形はタグ IGUANATEXOWNER（紐付けたときのスライドと図形の番号）で見分けます（見分けられないとき、例えば旧バージョンで紐付けた図形では、スライド順で前の図形を元とみなします）。
 - **ファイルを消した場合**: 次の Edit・保存・同期で図形のコードから作り直します。
 - **フォルダの整理**: リボンの「Clean up .tex folder」で、プレゼンのどの図形にも使われていないファイル（図形を削除した後に残ったもの、エクスプローラーで複製したものなど）を、確認してからフォルダ内の `_unused` に移動します。図形はスライド・ノート・スライドマスター／レイアウトから探します。ID の行がないファイルと、外部エディタで編集中のファイルは移動しません。
-- **ID のないファイル**: 無視します。「Read from file」や「Generate from default .tex file」でプロジェクトフォルダのファイルから生成すると、そのファイルに ID の行を加えて紐付けます。
+- **ID のないファイル**: 無視します。「From .tex file...」や「Generate from default .tex file」でプロジェクトフォルダのファイルから生成すると、そのファイルに ID の行を加えて紐付けます。
 - PowerPoint を開いたまま紐付いたファイルを保存したときの動き（LaTeX ウィンドウが開く）は、上の外部エディタと同じです。LaTeX ウィンドウを生成せずに閉じた場合、そのファイルは「PowerPoint の外で変えたファイル」として扱われ、上書きされません。
 
 ## 必要なもの
@@ -135,7 +152,7 @@ powershell -ExecutionPolicy Bypass -File build\build.ps1
 |---|---|
 | `compile_check.ps1` | VBA のコンパイルチェック |
 | `gen_fontlist_module.py` | `resources\fontlist.lua` を VBA モジュールに埋め込む |
-| `selftest.ps1` + `SelfTest.bas` | PowerPoint 上での E2E テスト（新規作成、フォント・色、再生成、フォント適用、一括編集、旧 PNG 図形の再生成）。`-Only TestLink` で .tex ファイルとの紐付けのテスト |
+| `selftest.ps1` + `SelfTest.bas` | PowerPoint 上での E2E テスト（新規作成、フォント・色、再生成、フォント適用、一括編集、旧 PNG 図形の再生成）。`-Only TestLink` で .tex ファイルとの紐付け、`-Only TestRibbon` でリボンのサイズ・色・テンプレートのテスト |
 | `uishots.ps1` | リボンとダイアログのスクリーンショット |
 | `migrate_forms.ps1` / `set_form_code.py` | フォームのデザイナー移行（作業済み） |
 

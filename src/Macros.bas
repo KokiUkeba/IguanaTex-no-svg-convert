@@ -7,16 +7,35 @@ Public AppEvents As AppEventHandler
 Public RegenerateContinue As Boolean
 
 Sub NewLatexEquation()
+    NewLatexEquationWith vbNullString, -1, vbNullString
+End Sub
+
+' New display. Code <> "": the window starts with this code (Cursor: its cursor position, -1 = end)
+' instead of the default code. FilePath <> "": the code is read from this .tex file, which the
+' display is then linked to.
+Public Sub NewLatexEquationWith(ByVal Code As String, ByVal Cursor As Long, ByVal FilePath As String)
     Load LatexForm
-    
+
     Dim osld As Slide
     On Error Resume Next
     Set osld = ActiveWindow.Selection.SlideRange(1)
     If Err <> 0 Then
         MsgBox "Please select a slide on which to generate the LaTeX display."
+        Unload LatexForm
         Exit Sub
     End If
-    
+    On Error GoTo 0
+
+    If FilePath <> vbNullString Then
+        LatexForm.TextBoxFile.Text = FilePath
+        LatexForm.TextWindow1.Text = PrepareLinkFromFile(FilePath)
+        LatexForm.TextWindow1.SelStart = 0
+    ElseIf Code <> vbNullString Then
+        LatexForm.TextWindow1.Text = Code
+        If Cursor < 0 Or Cursor > Len(Code) Then Cursor = Len(Code)
+        LatexForm.TextWindow1.SelStart = Cursor
+    End If
+
     Dim Sel As Selection
     Set Sel = Application.ActiveWindow.Selection
     If (Sel.Type = ppSelectionText) Then
@@ -731,8 +750,8 @@ Public Sub LoadDefaultFileAndGenerate()
         LatexForm.Repaint
         LatexForm.ButtonRun_Click
     Else
-        MsgBox "You need to set an existing LaTeX file as default file path " _
-               & "using ""Make Default"" in the IguanaTeX ""Read from file"" pane."
+        MsgBox "No default .tex file yet: choose one with ""From .tex file..."" in the IguanaTeX ribbon " _
+               & "(the last file chosen there is the default file)."
     End If
     Unload LatexForm
 End Sub

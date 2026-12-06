@@ -1,4 +1,13 @@
 New in IguanaTex 1.65.0 LuaLaTeX edition (December 6, 2026)
+- LaTeX window: only the code box and Generate / Cancel (Ctrl+Enter generates). Its size, editor font size and
+  wrapping are saved when it is closed. The other settings moved:
+  - Size and color: new "Size and color" group of the ribbon. With IguanaTeX displays selected it shows the first
+    one, and a change regenerates the selected displays; otherwise it sets new displays.
+  - Read from File: ribbon button "From .tex file..." (the file is linked to the new display and becomes the default
+    file of "Generate from default .tex file").
+  - Templates: ribbon menu "Templates" (new display from a template, save the selected display as a template, delete
+    templates, set or reset the default code of new displays, formerly "Make Default").
+  - Temp folder and Debug: Main Settings. About: ribbon. Ribbon fonts: "Apply fonts to selection".
 - Linked .tex files (Windows): PowerPoint is now the source of the code. The code of a display is in the display, as
   in IguanaTeX; its .tex file is a copy written by the add-in when the display is generated or edited, when the
   presentation is saved, and at sync. Ctrl+Z on a display now reaches its file (at the next save or sync) instead of

@@ -5,6 +5,10 @@
 				<group id="IguanaTexLuaGroupLaTeX" label="LaTeX">
 					<button id="btnNewDisplay" label="New LaTeX display" imageMso="AutoSum" size="large" onAction="RibbonNewLatexEquation"
 						screentip="New LaTeX display" supertip="Compile LaTeX code with LuaLaTeX and insert it as an SVG shape." />
+					<button id="btnNewFromFile" label="From .tex file..." imageMso="FileOpen" size="normal" onAction="RibbonNewFromFile"
+						screentip="New display from a .tex file" supertip="Choose a .tex file: the LaTeX window opens with its code, and the new display is linked to the file. The file also becomes the default file of &quot;Generate from default .tex file&quot;." />
+					<dynamicMenu id="dmTemplates" label="Templates" imageMso="SlideMasterInsertLayout" size="normal" getContent="RibbonTemplates_GetContent" invalidateContentOnDrop="true"
+						screentip="Templates" supertip="New display from a saved template. Save the code of the selected display as a template, delete templates, or set the code new displays start with." />
 					<button id="btnEditDisplay" label="Edit LaTeX display" imageMso="Refresh" size="large" onAction="RibbonEditLatexEquation"
 						screentip="Edit LaTeX display" supertip="Edit the selected IguanaTeX display." />
 					<button id="btnRegenerate" label="Regenerate selection" imageMso="FileStartWorkflow" size="large" onAction="RibbonRegenerateSelection"
@@ -13,6 +17,17 @@
 						screentip="Sync with .tex folder" supertip="Displays are linked to .tex files in the project folder (&quot;&lt;presentation&gt;_iguanatex&quot;). The code of PowerPoint is written to the files (also when the presentation is saved). Files changed outside PowerPoint: regenerate their displays from them, or overwrite them. Also done when the presentation is opened." />
 					<button id="btnCleanUpFolder" label="Clean up .tex folder" imageMso="Delete" size="large" onAction="RibbonCleanUpProjectFolder"
 						screentip="Clean up .tex folder" supertip="Moves the .tex files of the project folder that no display of the presentation uses (displays deleted, files copied in Explorer) to its &quot;_unused&quot; folder, after asking. Files without an IguanaTeX ID line are left as they are." />
+				</group>
+				<group id="IguanaTexLuaGroupDisplay" label="Size and color">
+					<labelControl id="lblDisplayTarget" getLabel="RibbonDisplay_GetLabel" />
+					<editBox id="ebSize" label="Size (pt)" sizeString="00000" getText="RibbonSize_GetText" onChange="RibbonSize_OnChange"
+						screentip="Size" supertip="Font size in points. With IguanaTeX displays selected: they are regenerated at this size. Otherwise: the size of new displays." />
+					<box id="boxColor" boxStyle="horizontal">
+						<checkBox id="cbColor" label="Color" getPressed="RibbonColor_GetPressed" onAction="RibbonColor_OnAction"
+							screentip="Color" supertip="Color the text with xcolor's \color. With IguanaTeX displays selected: they are regenerated. Otherwise: setting for new displays." />
+						<editBox id="ebColor" sizeString="000000" getText="RibbonColorHex_GetText" getEnabled="RibbonColorHex_GetEnabled" onChange="RibbonColorHex_OnChange"
+							screentip="Color (RRGGBB)" supertip="6 hexadecimal digits, e.g. FF0000 for red. With IguanaTeX displays selected: they are regenerated in this color." />
+					</box>
 				</group>
 				<group id="IguanaTexLuaGroupFonts" label="Fonts">
 					<gallery id="galFontMain" tag="Main" getLabel="RibbonFont_GetLabel" showImage="false" columns="1" itemWidth="300" itemHeight="30" showItemLabel="false"
@@ -43,7 +58,7 @@
 				</group>
 				<group id="IguanaTexLuaGroupSettings" label="Settings">
 					<button id="btnSettings" label="Main Settings" imageMso="ControlToolboxOutlook" size="large" onAction="RibbonLoadSettingsForm"
-						screentip="Main Settings" supertip="Temporary folder, conversion command options (lualatex / Ghostscript / dvisvgm), external editor, ..." />
+						screentip="Main Settings" supertip="Temporary folder, debug mode, conversion command options (lualatex / Ghostscript / dvisvgm), external editor, ..." />
 					<button id="btnFromFile" label="Generate from default .tex file" imageMso="FileCheckOut" size="large" onAction="RibbonLoadDefaultFileAndGenerate" />
 					<button id="btnAbout" label="About" imageMso="Help" size="normal" onAction="RibbonAbout" />
 				</group>

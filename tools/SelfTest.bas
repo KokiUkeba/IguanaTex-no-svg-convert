@@ -547,3 +547,75 @@ Public Function OpenSyncCheck() As String
     If r = "" Then r = "FAIL L13 display not found" & vbLf
     OpenSyncCheck = r
 End Function
+
+' Ribbon "Size and color" group, Templates menu, and the reduced LaTeX window
+Public Function TestRibbon() As String
+    Dim r As String, sh As Shape, sh2 As Shape, h20 As Single, n0 As Long, i As Long, k As Long
+    Dim bSize As Variant, bColor As Variant, bHex As Variant, bNames As Variant, bIds As Variant
+    bSize = GetITSetting("PointSize", "20")
+    bColor = GetITSetting("ChooseColor", False)
+    bHex = GetITSetting("ColorHex", "000000")
+    bNames = GetITSetting("TemplateNameSortedList", "New Template")
+    bIds = GetITSetting("TemplateSortedList", "0")
+    SetRibbonFont FONT_KIND_MAIN, vbNullString
+    SetRibbonFont FONT_KIND_JAPANESE, vbNullString
+    SetRibbonFont FONT_KIND_MATH, vbNullString
+
+    ' R1 nothing selected: the boxes are the settings of new displays
+    ActiveWindow.Selection.Unselect
+    SetDisplaySize "24"
+    SetDisplayColorOn True
+    SetDisplayColorHex "#00aa00"
+    r = r & Check("R1 new-display settings", CLng(GetITSetting("PointSize", 0)) = 24 And DisplaySizeText() = "24" _
+                  And CBool(GetITSetting("ChooseColor", False)) And GetITSetting("ColorHex", "") = "00AA00" And DisplayColorHex() = "00AA00", _
+                  DisplaySizeText() & "/" & GetITSetting("ColorHex", ""))
+    SetDisplayColorOn False
+
+    ' R2 a display selected: the boxes show it, a change regenerates it (settings unchanged)
+    Set sh = GenerateNew("$a+b$")
+    h20 = sh.Height
+    r = r & Check("R2 shows the selected display", DisplaySizeText() = "20" And Not DisplayColorOn(), DisplaySizeText())
+    SetDisplaySize "30"
+    Set sh2 = ActiveWindow.Selection.ShapeRange(1)
+    r = r & Check("R3 size change regenerates", sh2.Tags("IGUANATEXSIZE") = "30" And Abs(sh2.Height / h20 - 1.5) < 0.05 _
+                  And CLng(GetITSetting("PointSize", 0)) = 24, sh2.Tags("IGUANATEXSIZE") & " ratio=" & Format(sh2.Height / h20, "0.00"))
+    SetDisplayColorHex "C00000"
+    Set sh2 = ActiveWindow.Selection.ShapeRange(1)
+    r = r & Check("R4 color change regenerates", CBool(sh2.Tags("CHOOSECOLOR")) And sh2.Tags("COLORHEX") = "C00000" _
+                  And sh2.Tags("IGUANATEXSIZE") = "30" And GetITSetting("ColorHex", "") = "00AA00" And DisplayColorOn(), _
+                  sh2.Tags("CHOOSECOLOR") & "/" & sh2.Tags("COLORHEX"))
+    SetDisplayColorOn False
+    Set sh2 = ActiveWindow.Selection.ShapeRange(1)
+    r = r & Check("R5 color off regenerates", Not CBool(sh2.Tags("CHOOSECOLOR")), sh2.Tags("CHOOSECOLOR"))
+
+    ' R6 templates: save, replace by name, menu, delete
+    n0 = TemplateCount()
+    SaveTemplate "zz test <&>", "code1", 2
+    SaveTemplate "zz test <&>", "code2", 3
+    k = -1
+    For i = 0 To TemplateCount() - 1
+        If TemplateName(i) = "zz test <&>" Then k = i
+    Next i
+    r = r & Check("R6 template saved / replaced", TemplateCount() = n0 + 1 And k >= 0 And TemplateCode(k) = "code2", _
+                  TemplateCount() & " " & k)
+    r = r & Check("R7 menu XML", InStr(TemplatesMenuXml(), "zz test &lt;&amp;&gt;") > 0 And InStr(TemplatesMenuXml(), "<&>") = 0)
+    DeleteTemplate k
+    r = r & Check("R8 template deleted", TemplateCount() = n0, CStr(TemplateCount()))
+
+    ' R9 the LaTeX window shows only the code and Generate / Cancel
+    Load LatexForm
+    LatexForm.Show vbModeless
+    r = r & Check("R9 window reduced", LatexForm.MultiPage1.Style = fmTabStyleNone And Not LatexForm.textboxSize.Visible _
+                  And Not LatexForm.checkboxDebug.Visible And Not LatexForm.ButtonMakeDefault.Visible And Not LatexForm.FrameLaTeXEngine.Visible _
+                  And LatexForm.ButtonRun.Visible And LatexForm.ButtonCancel.Visible _
+                  And LatexForm.ButtonCancel.Left + LatexForm.ButtonCancel.Width <= LatexForm.InsideWidth _
+                  And LatexForm.ButtonRun.Top + LatexForm.ButtonRun.Height <= LatexForm.InsideHeight)
+    Unload LatexForm
+
+    SetITSetting "PointSize", REG_DWORD, CLng(bSize)
+    SetITSetting "ChooseColor", REG_DWORD, BoolToInt(CBool(bColor))
+    SetITSetting "ColorHex", REG_SZ, CStr(bHex)
+    SetITSetting "TemplateNameSortedList", REG_SZ, CStr(bNames)
+    SetITSetting "TemplateSortedList", REG_SZ, CStr(bIds)
+    TestRibbon = r
+End Function

@@ -17,6 +17,8 @@ Option Explicit
 
 ' "Create the project folder" check box (added at run time, Windows only)
 Private CheckBoxCreateProjectFolder As Object
+' "Debug mode" check box (added at run time; formerly in the LaTeX window)
+Private CheckBoxDebugMode As Object
 
 Sub ButtonCancelTemp_Click()
     Unload SetTempForm
@@ -155,6 +157,11 @@ Private Sub SaveSettings()
     ' Keep Temporary files by default
     SetITSetting "KeepTempFiles", REG_DWORD, BoolToInt(CheckBoxKeepTempFiles.value)
 
+    ' Debug mode (console windows of the conversion steps stay visible)
+    If Not CheckBoxDebugMode Is Nothing Then
+        SetITSetting "Debug", REG_DWORD, BoolToInt(CheckBoxDebugMode.value)
+    End If
+
     ' Height and Width of the Editor Window on Mac (remnant from when it wasn't resizable)
     #If Mac Then
         SetITSetting "LatexFormHeight", REG_DWORD, CLng(val(NormalizeDecimalNumber(TextBoxWindowHeight.Text)))
@@ -196,6 +203,7 @@ Sub ButtonReset_Click()
     If Not CheckBoxCreateProjectFolder Is Nothing Then CheckBoxCreateProjectFolder.value = False
     CheckBoxAltText.value = True
     CheckBoxKeepTempFiles.value = True
+    If Not CheckBoxDebugMode Is Nothing Then CheckBoxDebugMode.value = False
 
     TextBoxLuaLaTeXOptions.Text = DEFAULT_LUALATEX_OPTIONS
     TextBoxGhostscript.Text = DEFAULT_GS_COMMAND
@@ -290,6 +298,13 @@ Private Sub SetUserFormLayout()
         TextBoxFontSize.Left = 276: TextBoxFontSize.Top = y
         TextBoxFontSize.TabIndex = t: t = t + 1
     #End If
+    y = y + 22
+    Set CheckBoxDebugMode = Me.Controls.Add("Forms.CheckBox.1", "CheckBoxDebugMode", True)
+    CheckBoxDebugMode.Caption = "Debug mode: show the lualatex / Ghostscript / dvisvgm windows"
+    CheckBoxDebugMode.Left = 6: CheckBoxDebugMode.Top = y
+    CheckBoxDebugMode.Width = 300: CheckBoxDebugMode.Height = 16
+    CheckBoxDebugMode.ControlTipText = "Helps to find a missing font or package"
+    CheckBoxDebugMode.TabIndex = t: t = t + 1
     y = y + 26
 
     ' Conversion commands
@@ -441,6 +456,9 @@ Private Sub ReadSavedSettings()
 
     CheckBoxAltText.value = GetITSetting("AddAltText", True)
     CheckBoxKeepTempFiles.value = GetITSetting("KeepTempFiles", True)
+    If Not CheckBoxDebugMode Is Nothing Then
+        CheckBoxDebugMode.value = CBool(GetITSetting("Debug", False))
+    End If
 
     ' Latex editor window size on Mac
     TextBoxWindowHeight.Text = GetITSetting("LatexFormHeight", 320)

@@ -210,6 +210,12 @@ Public Sub InvalidateRibbon()
     If Not TheRibbon Is Nothing Then TheRibbon.Invalidate
 End Sub
 
+' Refresh one ribbon control (cheaper than InvalidateRibbon, which also rebuilds the font galleries)
+Public Sub InvalidateRibbonControl(ByVal ControlID As String)
+    On Error Resume Next
+    If Not TheRibbon Is Nothing Then TheRibbon.InvalidateControl ControlID
+End Sub
+
 Private Function KindFromControl(control As IRibbonControl) As String
     Select Case control.Tag
         Case FONT_KIND_MAIN, FONT_KIND_JAPANESE, FONT_KIND_MATH
