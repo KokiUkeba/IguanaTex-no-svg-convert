@@ -1,3 +1,7 @@
+New in IguanaTex 1.65.4 LuaLaTeX edition (December 7, 2026)
+- LaTeX window (Windows): it always opens at the same moderate size (450 x 300 pt) and can no longer be resized.
+  It used to reopen at the size saved on the display or in the settings, which could grow very large.
+
 New in IguanaTex 1.65.3 LuaLaTeX edition (December 6, 2026)
 - The LaTeX window no longer stays loaded (hidden) after a batch regeneration ("Regenerate selection", ribbon
   size / color, "Apply fonts to selection") when a display failed with a LaTeX error, or when the selection also

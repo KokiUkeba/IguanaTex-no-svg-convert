@@ -1,4 +1,4 @@
-# IguanaTex LuaLaTeX edition (1.65.3)
+# IguanaTex LuaLaTeX edition (1.65.4)
 
 IguanaTex 1.62.1（no-svg-convert 版）を `iguanatex改善案.jpg` に沿って作り直した PowerPoint アドインです。
 

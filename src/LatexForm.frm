@@ -21,6 +21,10 @@ Private TemplateSortedList() As String
 Private TemplateNameSortedListString As String
 
 Private FormHeightWidthSet As Boolean
+' Windows: the LaTeX window always opens at this size and cannot be resized
+' (sizes saved on displays or in the registry are ignored)
+Private Const FIXED_FORM_HEIGHT As Single = 300
+Private Const FIXED_FORM_WIDTH As Single = 450
 Private DoneWithActivation As Boolean
 
 ' Fonts stored in the display being edited (LuaLaTeX edition)
@@ -1019,10 +1023,13 @@ Private Sub UserForm_Initialize()
     ' Remark: if used with the Manual placement option, it would place the window to the left, under the ribbon.
     Me.Top = Application.Top + 110
     Me.Left = Application.Left + 25
-    Me.Height = 320
-    Me.Width = 385
     #If Mac Then
+        Me.Height = 320
+        Me.Width = 385
         ResizeUserForm Me
+    #Else
+        Me.Height = FIXED_FORM_HEIGHT
+        Me.Width = FIXED_FORM_WIDTH
     #End If
     ShowAcceleratorTip Me.ButtonRun
     ShowAcceleratorTip Me.ButtonCancel
@@ -1072,24 +1079,23 @@ Private Sub UserForm_Activate()
 
     ' We have to be careful of the case where the edit window gets activated in vbModeless mode
     If Not isFormModeless Then
-        'Execute macro to enable resizeability
-        MakeFormResizable Me
-
         #If Mac Then
+            'Execute macro to enable resizeability
+            MakeFormResizable Me
             MacEnableCopyPaste Me
             MacEnableAccelerators Me
             checkboxDebug.Accelerator = "E"
         #End If
 
-        If Not FormHeightWidthSet Then
-            #If Mac Then
+        #If Mac Then
+            If Not FormHeightWidthSet Then
                 LatexForm.Height = GetITSetting("LatexFormHeight", 320) * gUserFormResizeFactor
                 LatexForm.Width = GetITSetting("LatexFormWidth", 385) * gUserFormResizeFactor
-            #Else
-                LatexForm.Height = GetITSetting("LatexFormHeight", 320)
-                LatexForm.Width = GetITSetting("LatexFormWidth", 385)
-            #End If
-        End If
+            End If
+        #Else
+            LatexForm.Height = FIXED_FORM_HEIGHT
+            LatexForm.Width = FIXED_FORM_WIDTH
+        #End If
         'ResizeForm
         ToggleInputMode
         DoneWithActivation = True
@@ -1138,14 +1144,16 @@ Sub RetrieveOldShapeInfo(ByVal oldshape As Shape, ByVal mainText As String)
         If .item("IGUANATEXCURSOR") <> vbNullString Then
             CursorPosition = .item("IGUANATEXCURSOR")
         End If
-        If .item("LATEXFORMHEIGHT") <> vbNullString Then
-            LatexForm.Height = val(NormalizeDecimalNumber(.item("LATEXFORMHEIGHT")))
-            FormHeightSet = True
-        End If
-        If .item("LATEXFORMWIDTH") <> vbNullString Then
-            LatexForm.Width = val(NormalizeDecimalNumber(.item("LATEXFORMWIDTH")))
-            FormWidthSet = True
-        End If
+        #If Mac Then
+            If .item("LATEXFORMHEIGHT") <> vbNullString Then
+                LatexForm.Height = val(NormalizeDecimalNumber(.item("LATEXFORMHEIGHT")))
+                FormHeightSet = True
+            End If
+            If .item("LATEXFORMWIDTH") <> vbNullString Then
+                LatexForm.Width = val(NormalizeDecimalNumber(.item("LATEXFORMWIDTH")))
+                FormWidthSet = True
+            End If
+        #End If
         If .item("LATEXFORMWRAP") <> vbNullString Then
             TextWindow1.WordWrap = SanitizeBoolean(.item("LATEXFORMWRAP"), True)
             ToggleButtonWrap.value = TextWindow1.WordWrap
@@ -1192,9 +1200,6 @@ Private Sub SaveWindowSettings()
     #If Mac Then
         SetITSetting "LatexFormHeight", REG_DWORD, CLng(LatexForm.Height / gUserFormResizeFactor)
         SetITSetting "LatexFormWidth", REG_DWORD, CLng(LatexForm.Width / gUserFormResizeFactor)
-    #Else
-        SetITSetting "LatexFormHeight", REG_DWORD, CLng(LatexForm.Height)
-        SetITSetting "LatexFormWidth", REG_DWORD, CLng(LatexForm.Width)
     #End If
 End Sub
 
