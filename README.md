@@ -1,4 +1,4 @@
-# IguanaTex LuaLaTeX edition (1.65.4)
+# IguanaTex LuaLaTeX edition (1.65.5)
 
 IguanaTex 1.62.1（no-svg-convert 版）を `iguanatex改善案.jpg` に沿って作り直した PowerPoint アドインです。
 
@@ -81,6 +81,7 @@ lualatex（PDF） → Ghostscript eps2write -dNoOutputFonts（EPS、文字はア
   - LuaTeX-ja は和文フォントを小さめに組むのが標準です（ltjsarticle は欧文の 0.924715 倍、その他のクラスは約 0.962 倍）。そのままだと、20pt の表示で和文が約 18.5pt になり、PowerPoint の 20pt のテキストボックスより小さくなります。
   - `[Scale=0.95]MS Gothic` のように自分で `Scale` を書いた場合は、その値を使います。
   - TeX コードの中で自分で `\setmainjfont` している場合は対象外です。必要ならコード側で `[Scale=1]` を付けてください。
+- Math を設定したときは unicode-math に `mathrm=sym` を渡します。`\mathrm`（siunitx の単位など）が本文のフォントではなく数式フォントの立体になります。本文のフォントに戻すには、コードのプリアンブルに `\PassOptionsToPackage{mathrm=text}{unicode-math}` を書いてください。
 - 設定は `IguanaTex_tmp_wrapper.tex` の `\AddToHook{begindocument/before}` から差し込みます。プリアンブルの最後（amsmath などの後）で読み込まれ、ログの行番号も元のコードと一致します。
 - 使ったフォントは図形のタグ（FONTMAIN / FONTJA / FONTMATH）に保存されます。
   - 再生成するときは、その図形自身のフォントを使います。

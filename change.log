@@ -1,3 +1,8 @@
+New in IguanaTex 1.65.5 LuaLaTeX edition (December 10, 2026)
+- With a Math font set in the ribbon, unicode-math gets the option mathrm=sym: \mathrm (e.g. the units of siunitx)
+  uses the upright letters of the math font instead of the main text font. To get the text font back, put
+  \PassOptionsToPackage{mathrm=text}{unicode-math} in the preamble of the code.
+
 New in IguanaTex 1.65.4 LuaLaTeX edition (December 7, 2026)
 - LaTeX window (Windows): it always opens at the same moderate size (450 x 300 pt) and can no longer be resized.
   It used to reopen at the size saved on the display or in the settings, which could grow very large.
