@@ -166,3 +166,4 @@ powershell -ExecutionPolicy Bypass -File build\build.ps1
 
 - Mac 用のコードは残していますが、動作は確認していません。
 - UI の文言は英語のままです。
+- 数式フォント（リボンの Math）を指定すると、プリアンブルで読み込んだ `bm` の `\bm{...}` と amsmath の `\boldsymbol{...}` の中身が出力されず消えます（ログに `Missing character: There is no 𝑒 (U+1D452) in font cmbx10!`）。unicode-math がユーザーのプリアンブルより後（`begindocument/before`）に読み込まれ、`bm` が従来の太字数式フォントを前提に定義済みのためです。数式フォントを「(default)」にするか、`\symbfit{...}`（太字斜体）・`\symbf{...}`（太字立体）を使ってください。
