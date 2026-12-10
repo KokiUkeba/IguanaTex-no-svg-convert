@@ -573,6 +573,141 @@ Public Function ScaleSVGDisplay(inSh As Shape, ByVal ScalingX As Single, ByVal S
     Set ScaleSVGDisplay = inSh
 End Function
 
+' Rules (fraction bars, \sqrt / \overline bars, \rule, table and box lines) come out of
+' Ghostscript eps2write + dvisvgm as stroked straight lines, e.g.
+'   <path d='M216.098 40.2109H221.078' stroke='#000' fill='none' stroke-width='.398'/>
+' while everything else is filled. PowerPoint does not draw such thin strokes on screen, so
+' they are replaced by the filled rectangle they cover (butt caps: no extension at the ends).
+' Only this exact form (horizontal "H" or vertical "V" segment, no other attribute) is changed.
+Public Sub ConvertSvgStrokesToFills(ByVal SvgPath As String)
+    Dim Svg As String, NewSvg As String, p As Long
+    Svg = ReadAll(SvgPath)
+    If Svg = vbNullString Then Exit Sub
+    NewSvg = SvgStrokesToFills(Svg)
+    If NewSvg = Svg Then Exit Sub
+    p = InStrRev(SvgPath, ".")
+    WriteToFile vbNullString, Left$(SvgPath, p - 1), Mid$(SvgPath, p), NewSvg
+End Sub
+
+Public Function SvgStrokesToFills(ByVal Svg As String) As String
+    ' Only elements with a stroke attribute are looked at (glyph outlines are many and filled)
+    Dim Result As String, Pos As Long, StrokePos As Long, StartPos As Long, EndPos As Long
+    Dim Element As String
+    Pos = 1
+    StrokePos = 1
+    Do
+        StrokePos = InStr(StrokePos, Svg, " stroke=")
+        If StrokePos = 0 Then Exit Do
+        StartPos = InStrRev(Svg, "<", StrokePos)
+        EndPos = InStr(StrokePos, Svg, ">")
+        If StartPos < Pos Or EndPos = 0 Then Exit Do
+        StrokePos = EndPos
+        Element = Mid$(Svg, StartPos, EndPos + 1 - StartPos)
+        If Left$(Element, 6) = "<path " And Right$(Element, 2) = "/>" Then
+            Result = Result & Mid$(Svg, Pos, StartPos - Pos) & StrokedLineToRect(Element)
+            Pos = EndPos + 1
+        End If
+    Loop
+    SvgStrokesToFills = Result & Mid$(Svg, Pos)
+End Function
+
+' Value of attribute Name in a single SVG element (quoted with ' or "), Found = False if absent
+Private Function SvgAttribute(ByVal Element As String, ByVal Name As String, ByRef Found As Boolean) As String
+    Dim q As Variant, p As Long, e As Long
+    Found = False
+    For Each q In Array("'", """")
+        p = InStr(Element, " " & Name & "=" & q)
+        If p > 0 Then
+            p = p + Len(Name) + 3
+            e = InStr(p, Element, q)
+            If e = 0 Then Exit Function
+            SvgAttribute = Mid$(Element, p, e - p)
+            Found = True
+            Exit Function
+        End If
+    Next q
+End Function
+
+' Reads a number (dvisvgm style: "-12.5", ".398", no exponent) at Pos after optional spaces/commas
+Private Function SvgReadNumber(ByVal s As String, ByRef Pos As Long, ByRef Value As Double) As Boolean
+    Dim Start As Long, ch As String, Digits As Long, Dot As Boolean
+    Do While Pos <= Len(s)
+        ch = Mid$(s, Pos, 1)
+        If ch <> " " And ch <> "," Then Exit Do
+        Pos = Pos + 1
+    Loop
+    Start = Pos
+    If Pos <= Len(s) Then
+        If Mid$(s, Pos, 1) = "-" Or Mid$(s, Pos, 1) = "+" Then Pos = Pos + 1
+    End If
+    Do While Pos <= Len(s)
+        ch = Mid$(s, Pos, 1)
+        If ch >= "0" And ch <= "9" Then
+            Digits = Digits + 1
+        ElseIf ch = "." And Not Dot Then
+            Dot = True
+        Else
+            Exit Do
+        End If
+        Pos = Pos + 1
+    Loop
+    If Digits = 0 Then Exit Function
+    Value = Val(Mid$(s, Start, Pos - Start))
+    SvgReadNumber = True
+End Function
+
+Private Function SvgNum(ByVal x As Double) As String
+    SvgNum = Trim$(Str$(Round(x, 5)))
+End Function
+
+' Returns the element unchanged unless it is a stroked horizontal/vertical line of the form above
+Private Function StrokedLineToRect(ByVal Element As String) As String
+    Dim d As String, Stroke As String, Fill As String, WidthStr As String
+    Dim HasD As Boolean, HasStroke As Boolean, HasFill As Boolean, HasWidth As Boolean
+    Dim x1 As Double, y1 As Double, v As Double, w As Double, Pos As Long, Cmd As String
+    Dim AttrCount As Long
+
+    StrokedLineToRect = Element
+    d = SvgAttribute(Element, "d", HasD)
+    Stroke = SvgAttribute(Element, "stroke", HasStroke)
+    Fill = SvgAttribute(Element, "fill", HasFill)
+    WidthStr = SvgAttribute(Element, "stroke-width", HasWidth)
+    If Not (HasD And HasStroke And HasFill) Then Exit Function
+    If Fill <> "none" Or Stroke = "none" Or Stroke = vbNullString Then Exit Function
+    ' no other attribute (linecap, dash, transform, opacity...)
+    AttrCount = 3
+    If HasWidth Then AttrCount = 4
+    If Len(Element) - Len(Replace(Element, "=", vbNullString)) <> AttrCount Then Exit Function
+
+    w = 1#
+    If HasWidth Then
+        Pos = 1
+        If Not SvgReadNumber(WidthStr, Pos, w) Then Exit Function
+        If Pos <= Len(WidthStr) Or w <= 0 Then Exit Function
+    End If
+
+    d = Trim$(d)
+    If Left$(d, 1) <> "M" Then Exit Function
+    Pos = 2
+    If Not SvgReadNumber(d, Pos, x1) Then Exit Function
+    If Not SvgReadNumber(d, Pos, y1) Then Exit Function
+    Do While Mid$(d, Pos, 1) = " "
+        Pos = Pos + 1
+    Loop
+    Cmd = Mid$(d, Pos, 1)
+    If Cmd <> "H" And Cmd <> "V" Then Exit Function
+    Pos = Pos + 1
+    If Not SvgReadNumber(d, Pos, v) Then Exit Function
+    If Pos <= Len(d) Then Exit Function
+
+    If Cmd = "H" Then
+        d = "M" & SvgNum(x1) & " " & SvgNum(y1 - w / 2) & "H" & SvgNum(v) & "V" & SvgNum(y1 + w / 2) & "H" & SvgNum(x1) & "Z"
+    Else
+        d = "M" & SvgNum(x1 - w / 2) & " " & SvgNum(y1) & "V" & SvgNum(v) & "H" & SvgNum(x1 + w / 2) & "V" & SvgNum(y1) & "Z"
+    End If
+    StrokedLineToRect = "<path d='" & d & "' fill='" & Stroke & "'/>"
+End Function
+
 Public Function ArrayLength(arr As Variant) As Long
     On Error GoTo handler
     ArrayLength = UBound(arr) + 1

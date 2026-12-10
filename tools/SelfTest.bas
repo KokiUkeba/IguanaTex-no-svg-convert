@@ -193,6 +193,37 @@ Public Function TestJapaneseScale() As String
     TestJapaneseScale = r
 End Function
 
+' --- Stroked rules in the SVG become filled rectangles ---------------------------------------
+
+Public Function TestSvgStrokes() As String
+    Dim r As String, s As String, sh As Shape, svgPath As String, svg As String
+    ' unit: horizontal, vertical, colored, default width, and forms that must stay unchanged
+    s = SvgStrokesToFills("<path d='M216.098 40.2109H221.078' stroke='#000' fill='none' stroke-width='.398'/>")
+    r = r & Check("H line", s = "<path d='M216.098 40.0119H221.078V40.4099H216.098Z' fill='#000'/>", s)
+    s = SvgStrokesToFills("<path d='M66.6484 14.1484V24.1133' stroke='#f00' fill='none' stroke-width='.996'/>")
+    r = r & Check("V line", s = "<path d='M66.1504 14.1484V24.1133H67.1464V14.1484Z' fill='#f00'/>", s)
+    s = SvgStrokesToFills("<path d='M1 -2H3' stroke='#000' fill='none'/>")
+    r = r & Check("default width", s = "<path d='M1 -2.5H3V-1.5H1Z' fill='#000'/>", s)
+    s = "<path d='M1 2L3 4' stroke='#000' fill='none' stroke-width='.4'/>"
+    r = r & Check("diagonal kept", SvgStrokesToFills(s) = s)
+    s = "<path d='M1 2H3' stroke='#000' fill='none' stroke-width='.4' stroke-linecap='round'/>"
+    r = r & Check("linecap kept", SvgStrokesToFills(s) = s)
+    s = "<g><path d='M0 0H1V1Z'/>" & vbLf & "<path d='M1 2H3' stroke='#000' fill='none' stroke-width='.4'/>" & vbLf & "</g>"
+    r = r & Check("surroundings kept", SvgStrokesToFills(s) = "<g><path d='M0 0H1V1Z'/>" & vbLf & "<path d='M1 1.8H3V2.2H1Z' fill='#000'/>" & vbLf & "</g>", SvgStrokesToFills(s))
+
+    ' E2E: a fraction bar in a generated display
+    SetRibbonFont FONT_KIND_MAIN, vbNullString
+    SetRibbonFont FONT_KIND_JAPANESE, vbNullString
+    SetRibbonFont FONT_KIND_MATH, vbNullString
+    Set sh = GenerateNew("$\dfrac{1}{r}\sqrt{x}\overline{ab}$")
+    svgPath = GetTempPath() & "IguanaTex_tmp.svg"
+    svg = ReadAll(svgPath)
+    r = r & Check("svg generated", Len(svg) > 0, svgPath)
+    r = r & Check("no stroke left", InStr(svg, "stroke=") = 0)
+    r = r & Check("display inserted", sh.Width > 0, "w=" & Format(sh.Width, "0.00"))
+    TestSvgStrokes = r
+End Function
+
 ' --- Linking displays to .tex files of the project folder (ProjectLink) ---------------------
 
 Private Function LinkDesc(sh As Shape) As String

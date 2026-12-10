@@ -277,6 +277,8 @@ Sub ButtonRun_Click()
         FrameProcess.Visible = False
         Exit Sub
     End If
+    ' Stroked rules (fraction bars etc.) are not drawn by PowerPoint on screen: make them filled
+    ConvertSvgStrokesToFills TempPath & FilePrefix & ".svg"
     FinalFilename = FilePrefix & ".svg"
     OutputType = "SVG"
 

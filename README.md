@@ -1,4 +1,4 @@
-# IguanaTex LuaLaTeX edition (1.65.5)
+# IguanaTex LuaLaTeX edition (1.65.6)
 
 IguanaTex 1.62.1（no-svg-convert 版）を `iguanatex改善案.jpg` に沿って作り直した PowerPoint アドインです。
 
@@ -41,6 +41,8 @@ lualatex（PDF） → Ghostscript eps2write -dNoOutputFonts（EPS、文字はア
 - TeX Live 2026 に同梱の Ghostscript 10.07 には対応していません。
 
 また LuaTeX-ja は DVI 出力に対応していないため、DVI を経由する方法も使えません。
+
+分数の横棒・`\sqrt` や `\overline` の線・`\rule`・表の罫線は、この流れでは SVG の「線（stroke）」になり、PowerPoint の画面に表示されないことがあります。そのため挿入前に、水平・垂直の線を同じ太さの塗りつぶし長方形に置き換えています（`Utils.bas` の `ConvertSvgStrokesToFills`）。
 
 ### 既定のコマンドライン（Main Settings で変更可）
 

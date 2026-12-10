@@ -1,3 +1,10 @@
+New in IguanaTex 1.65.6 LuaLaTeX edition (December 10, 2026)
+- Fraction bars, \sqrt / \overline bars, \rule and table / box lines were missing on screen in PowerPoint:
+  Ghostscript + dvisvgm write them as thin stroked lines, which PowerPoint did not draw. Before the SVG is
+  inserted, horizontal and vertical stroked lines are now replaced by the filled rectangles they cover.
+- README: known limitation added: with a Math font set, \bm and \boldsymbol (bm loaded in the preamble) print
+  nothing; use \symbfit / \symbf instead, or keep the Math font at (default).
+
 New in IguanaTex 1.65.5 LuaLaTeX edition (December 10, 2026)
 - With a Math font set in the ribbon, unicode-math gets the option mathrm=sym: \mathrm (e.g. the units of siunitx)
   uses the upright letters of the math font instead of the main text font. To get the text font back, put
